@@ -322,6 +322,22 @@ test("export and import backup", () => {
   assert.strictEqual(imported.handledPostIds["123"], true);
 });
 
+test("liked post helpers and decoratePosts", () => {
+  let liked = core.setLiked({}, "9", true);
+  assert.strictEqual(core.isLiked("9", liked), true);
+  const decorated = core.decoratePosts(
+    [{ id: "9", url: "https://x.com/a/status/9", text: "x", authorHandle: "@a" }],
+    core.defaultTabs()[0],
+    [],
+    {},
+    Date.now(),
+    liked
+  );
+  assert.strictEqual(decorated[0].liked, true);
+  const imported = core.importBackup({ tabs: core.defaultTabs(), likedPostIds: { "9": true } });
+  assert.strictEqual(imported.likedPostIds["9"], true);
+});
+
 test("search url and login detection", () => {
   const url = core.buildSearchUrl("#ネット声優", "live");
   assert.ok(url.startsWith("https://x.com/search?q="));

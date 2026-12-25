@@ -27,6 +27,19 @@
       return true;
     }
 
+    if (message.type === "PERFORM_LIKE") {
+      performLike(message)
+        .then(sendResponse)
+        .catch((error) => {
+          sendResponse({
+            ok: false,
+            error: "like_failed",
+            message: error && error.message ? error.message : String(error),
+          });
+        });
+      return true;
+    }
+
     return undefined;
   });
 
@@ -68,6 +81,74 @@
       posts: Array.from(collected.values()),
       href: location.href,
     };
+  }
+
+  async function performLike(message) {
+    const timeoutMs = Number(message.timeoutMs) || 20000;
+    const postId = String(message.postId || "").replace(/\D/g, "");
+    const waited = await waitForTimeline(timeoutMs);
+    if (!waited.ok) {
+      return {
+        ok: false,
+        error: waited.reason,
+        message:
+          waited.reason === "not_signed_in"
+            ? "Xにログインしていません。"
+            : "対象の投稿を検出できませんでした。",
+      };
+    }
+
+    const article = findTweetArticle(postId);
+    if (!article) {
+      return {
+        ok: false,
+        error: "tweet_not_found",
+        message: "対象の投稿が見つかりませんでした。",
+      };
+    }
+
+    if (article.querySelector('[data-testid="unlike"]')) {
+      return { ok: true, liked: true, alreadyLiked: true };
+    }
+
+    const likeBtn = article.querySelector('[data-testid="like"]');
+    if (!likeBtn) {
+      return {
+        ok: false,
+        error: "like_button_missing",
+        message: "いいねボタンが見つかりませんでした。",
+      };
+    }
+
+    likeBtn.click();
+    const confirmed = await waitForUnlike(article, 4500);
+    if (!confirmed) {
+      return {
+        ok: false,
+        error: "like_not_confirmed",
+        message: "いいねの反映を確認できませんでした。",
+      };
+    }
+    return { ok: true, liked: true, alreadyLiked: false };
+  }
+
+  function findTweetArticle(postId) {
+    const articles = Array.from(
+      document.querySelectorAll('article[data-testid="tweet"]')
+    );
+    for (const article of articles) {
+      if (XViewerCore.articleHasPostId(article, postId)) return article;
+    }
+    return articles[0] || null;
+  }
+
+  async function waitForUnlike(article, timeoutMs) {
+    const started = Date.now();
+    while (Date.now() - started < timeoutMs) {
+      if (article.querySelector('[data-testid="unlike"]')) return true;
+      await sleep(200);
+    }
+    return Boolean(article.querySelector('[data-testid="unlike"]'));
   }
 
   async function waitForTimeline(timeoutMs) {

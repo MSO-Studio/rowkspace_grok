@@ -59,6 +59,7 @@
   let fetching = false;
   let toastTimer = null;
   let lastBlockedHandle = "";
+  const likingPostIds = new Set();
 
   init().catch((error) => {
     showBanner("初期化に失敗しました: " + error.message, true);
@@ -120,6 +121,7 @@
       "activeTabId",
       "blockedUsers",
       "handledPostIds",
+      "likedPostIds",
       "resultsByTab",
     ]);
     const fallback = core.emptyState();
@@ -133,10 +135,8 @@
     state.blockedUsers = Array.isArray(stored.blockedUsers)
       ? stored.blockedUsers.map(core.normalizeBlockedUser).filter(Boolean)
       : [];
-    state.handledPostIds =
-      stored.handledPostIds && typeof stored.handledPostIds === "object"
-        ? stored.handledPostIds
-        : {};
+    state.handledPostIds = core.normalizeIdMap(stored.handledPostIds);
+    state.likedPostIds = core.normalizeIdMap(stored.likedPostIds);
     state.resultsByTab = normalizeResultsByTab(stored.resultsByTab);
     if (!Array.isArray(stored.tabs) || !stored.tabs.length) {
       await persist();
@@ -151,6 +151,7 @@
       activeTabId: state.activeTabId,
       blockedUsers: state.blockedUsers,
       handledPostIds: state.handledPostIds,
+      likedPostIds: state.likedPostIds,
       resultsByTab: state.resultsByTab,
     });
   }
@@ -234,6 +235,7 @@
       tab,
       blockedUsers: state.blockedUsers,
       handledPostIds: state.handledPostIds,
+      likedPostIds: state.likedPostIds,
       searchText,
       statusFilter,
       sortMode,
@@ -325,6 +327,15 @@
     actions.appendChild(
       actionButton("ユーザーをブロック", () => blockFromPost(post.authorHandle))
     );
+    const liking = likingPostIds.has(String(post.id));
+    const likeBtn = actionButton(
+      liking ? "いいね中..." : post.liked ? "♥ いいね済み" : "♡ いいね",
+      () => likePost(post)
+    );
+    likeBtn.classList.add("like-btn");
+    if (post.liked) likeBtn.classList.add("liked");
+    likeBtn.disabled = liking || post.liked;
+    actions.appendChild(likeBtn);
     const handledBtn = actionButton(post.handled ? "未対応に戻す" : "対応済み", () =>
       toggleHandled(post.id)
     );
@@ -655,6 +666,61 @@
     showToast("ブロックを取り消しました");
   }
 
+  async function likePost(post) {
+    const postId = String(post.id);
+    if (likingPostIds.has(postId) || core.isLiked(postId, state.likedPostIds)) {
+      return;
+    }
+    if (!globalThis.chrome || !chrome.runtime || !chrome.runtime.sendMessage) {
+      showBanner(
+        "この画面はChrome拡張機能として開いてください。chrome://extensions から読み込んだあと、ツールバーのアイコンをクリックします。",
+        true
+      );
+      return;
+    }
+
+    likingPostIds.add(postId);
+    hideBanner();
+    renderPosts();
+    try {
+      const result = await chrome.runtime.sendMessage({
+        type: "LIKE_POST",
+        postId,
+        url: post.url,
+      });
+      if (!result || !result.ok) {
+        showBanner(
+          (result && result.message) || "いいねに失敗しました。",
+          true
+        );
+        return;
+      }
+      state.likedPostIds = core.setLiked(state.likedPostIds, postId, true);
+      if (!result.alreadyLiked) {
+        incrementStoredLikes(postId);
+      }
+      await persist();
+      showBanner(result.alreadyLiked ? "すでにいいね済みです" : "いいねしました", false);
+      showToast(result.alreadyLiked ? "すでにいいね済みです" : "いいねしました");
+    } catch (error) {
+      showBanner("いいねに失敗しました: " + error.message, true);
+    } finally {
+      likingPostIds.delete(postId);
+      render();
+    }
+  }
+
+  function incrementStoredLikes(postId) {
+    for (const bucket of Object.values(state.resultsByTab || {})) {
+      if (!bucket || !Array.isArray(bucket.posts)) continue;
+      for (const item of bucket.posts) {
+        if (String(item.id) === String(postId)) {
+          item.likes = (Number(item.likes) || 0) + 1;
+        }
+      }
+    }
+  }
+
   async function toggleHandled(postId) {
     const next = !core.isHandled(postId, state.handledPostIds);
     state.handledPostIds = core.setHandled(state.handledPostIds, postId, next);
@@ -722,6 +788,7 @@
       state.activeTabId = imported.activeTabId;
       state.blockedUsers = imported.blockedUsers;
       state.handledPostIds = imported.handledPostIds;
+      state.likedPostIds = imported.likedPostIds || {};
       await persist();
       render();
       showToast("JSONを読み込みました");

@@ -3,6 +3,7 @@ importScripts("lib/core.js");
 
 const VIEWER_PATH = "viewer.html";
 const FETCH_TIMEOUT_MS = 120000;
+const LIKE_TIMEOUT_MS = 45000;
 const TAB_LOAD_TIMEOUT_MS = 30000;
 const CONTENT_READY_TIMEOUT_MS = 15000;
 
@@ -24,6 +25,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           error: "fetch_failed",
           message:
             "投稿の取得中にエラーが発生しました: " +
+            (error && error.message ? error.message : String(error)),
+        });
+      });
+    return true;
+  }
+
+  if (message.type === "LIKE_POST") {
+    likePost(message)
+      .then(sendResponse)
+      .catch((error) => {
+        sendResponse({
+          ok: false,
+          error: "like_failed",
+          message:
+            "いいねに失敗しました: " +
             (error && error.message ? error.message : String(error)),
         });
       });
@@ -147,6 +163,95 @@ async function fetchPosts(message) {
   }
 }
 
+async function likePost(message) {
+  const postId = String(message.postId || "").replace(/\D/g, "");
+  const url = String(message.url || "").trim();
+  if (!postId || !XViewerCore.isStatusUrl(url)) {
+    return {
+      ok: false,
+      error: "invalid_url",
+      message: "いいね対象の投稿URLが正しくありません。",
+    };
+  }
+
+  let tabId = null;
+  try {
+    const tab = await chrome.tabs.create({ url, active: false });
+    tabId = tab.id;
+    await waitForTabReady(tabId, TAB_LOAD_TIMEOUT_MS);
+    await sleep(700);
+    const loaded = await chrome.tabs.get(tabId);
+    if (XViewerCore.isLoginUrl(loaded.url)) {
+      return {
+        ok: false,
+        error: "not_signed_in",
+        message:
+          "Xにログインしていません。Chromeで https://x.com にログインしてから、もう一度いいねしてください。",
+      };
+    }
+
+    await ensureContentScript(tabId);
+    const result = await sendTabMessage(
+      tabId,
+      {
+        type: "PERFORM_LIKE",
+        postId,
+        url,
+        timeoutMs: 20000,
+      },
+      LIKE_TIMEOUT_MS
+    );
+
+    const after = await chrome.tabs.get(tabId).catch(() => null);
+    if ((after && XViewerCore.isLoginUrl(after.url)) || (result && result.error === "not_signed_in")) {
+      return {
+        ok: false,
+        error: "not_signed_in",
+        message:
+          "Xにログインしていません。Chromeで https://x.com にログインしてから、もう一度いいねしてください。",
+      };
+    }
+
+    if (!result || !result.ok) {
+      return {
+        ok: false,
+        error: (result && result.error) || "like_failed",
+        message:
+          (result && result.message) ||
+          "いいねを完了できませんでした。しばらくしてから再度お試しください。",
+      };
+    }
+
+    return {
+      ok: true,
+      liked: true,
+      alreadyLiked: Boolean(result.alreadyLiked),
+    };
+  } catch (error) {
+    const text = error && error.message ? error.message : String(error);
+    if (/timeout/i.test(text)) {
+      return {
+        ok: false,
+        error: "timeout",
+        message: "いいね操作がタイムアウトしました。しばらくしてから再度お試しください。",
+      };
+    }
+    return {
+      ok: false,
+      error: "like_failed",
+      message: "いいねに失敗しました: " + text,
+    };
+  } finally {
+    if (tabId != null) {
+      try {
+        await chrome.tabs.remove(tabId);
+      } catch (_error) {
+        // Tab may already be closed.
+      }
+    }
+  }
+}
+
 function notSignedInResult() {
   return {
     ok: false,
@@ -228,10 +333,14 @@ async function pingContentScript(tabId, timeoutMs) {
 }
 
 function sendExtractMessage(tabId, payload) {
+  return sendTabMessage(tabId, payload, FETCH_TIMEOUT_MS);
+}
+
+function sendTabMessage(tabId, payload, timeoutMs) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error("timeout: extract"));
-    }, FETCH_TIMEOUT_MS);
+      reject(new Error("timeout: tab message"));
+    }, timeoutMs);
 
     chrome.tabs.sendMessage(tabId, payload, (response) => {
       clearTimeout(timer);

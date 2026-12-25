@@ -913,7 +913,50 @@
     return next;
   }
 
-  function decoratePosts(posts, tab, blockedUsers, handledPostIds, nowMs) {
+  function normalizeIdMap(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const next = {};
+    for (const [key, flag] of Object.entries(value)) {
+      if (flag) next[String(key)] = true;
+    }
+    return next;
+  }
+
+  function isLiked(postId, likedPostIds) {
+    if (!likedPostIds) return false;
+    if (Array.isArray(likedPostIds)) return likedPostIds.includes(String(postId));
+    return Boolean(likedPostIds[String(postId)]);
+  }
+
+  function setLiked(likedPostIds, postId, liked) {
+    const next = Object.assign({}, likedPostIds || {});
+    const id = String(postId);
+    if (liked) next[id] = true;
+    else delete next[id];
+    return next;
+  }
+
+  function articleHasPostId(article, postId) {
+    const id = String(postId || "").replace(/\D/g, "");
+    if (!article || !id || typeof article.querySelectorAll !== "function") {
+      return false;
+    }
+    const anchors = Array.from(article.querySelectorAll('a[href*="/status/"]') || []);
+    for (const anchor of anchors) {
+      const parsed = parseStatusHref(
+        typeof anchor.getAttribute === "function" ? anchor.getAttribute("href") : ""
+      );
+      if (parsed && parsed.id === id) return true;
+    }
+    const parsedArticle = parseTweetArticle(article);
+    return Boolean(parsedArticle && parsedArticle.id === id);
+  }
+
+  function isStatusUrl(url) {
+    return Boolean(parseStatusHref(url));
+  }
+
+  function decoratePosts(posts, tab, blockedUsers, handledPostIds, nowMs, likedPostIds) {
     const blocked = blockedHandleSet(blockedUsers);
     return (posts || [])
       .map((post) => {
@@ -922,6 +965,7 @@
           score: scored.score,
           matchedBoostKeywords: scored.matchedBoostKeywords,
           handled: isHandled(post.id, handledPostIds),
+          liked: isLiked(post.id, likedPostIds),
           blocked: blocked.has(normalizeHandle(post.authorHandle)),
           excluded: hasExcludeKeyword(post, tab && tab.excludeKeywords),
         });
@@ -936,7 +980,8 @@
       tab,
       opts.blockedUsers,
       opts.handledPostIds,
-      opts.nowMs
+      opts.nowMs,
+      opts.likedPostIds
     );
     const status = opts.statusFilter || "all";
     const filtered = decorated.filter((post) => {
@@ -1005,7 +1050,8 @@
       tabs: (src.tabs || defaultTabs()).map((tab) => normalizeTab(tab)),
       activeTabId: src.activeTabId || (src.tabs && src.tabs[0] && src.tabs[0].id) || DEFAULT_TABS[0].id,
       blockedUsers: (src.blockedUsers || []).map(normalizeBlockedUser).filter(Boolean),
-      handledPostIds: Object.assign({}, src.handledPostIds || {}),
+      handledPostIds: normalizeIdMap(src.handledPostIds),
+      likedPostIds: normalizeIdMap(src.likedPostIds),
     };
   }
 
@@ -1026,10 +1072,8 @@
       blockedUsers: Array.isArray(data.blockedUsers)
         ? data.blockedUsers.map(normalizeBlockedUser).filter(Boolean)
         : [],
-      handledPostIds:
-        data.handledPostIds && typeof data.handledPostIds === "object"
-          ? Object.assign({}, data.handledPostIds)
-          : {},
+      handledPostIds: normalizeIdMap(data.handledPostIds),
+      likedPostIds: normalizeIdMap(data.likedPostIds),
     };
   }
 
@@ -1040,6 +1084,7 @@
       activeTabId: tabs[0].id,
       blockedUsers: [],
       handledPostIds: {},
+      likedPostIds: {},
       resultsByTab: {},
     };
   }
@@ -1081,6 +1126,11 @@
     postMatchesQuery,
     isHandled,
     setHandled,
+    normalizeIdMap,
+    isLiked,
+    setLiked,
+    articleHasPostId,
+    isStatusUrl,
     decoratePosts,
     filterPosts,
     dedupePosts,

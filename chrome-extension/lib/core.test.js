@@ -462,6 +462,35 @@ describe("scroll count and stored post compatibility", () => {
     assert.equal(named.authorName, "甘夜かな♡新人同人声優");
   });
 
+  test("tracks liked posts and decorates cards", () => {
+    let liked = core.setLiked({}, "101", true);
+    assert.equal(core.isLiked("101", liked), true);
+    const decorated = core.decoratePosts(
+      [{ id: "101", url: "https://x.com/a/status/101", text: "hello", authorHandle: "@a" }],
+      core.defaultTabs()[0],
+      [],
+      {},
+      Date.now(),
+      liked
+    );
+    assert.equal(decorated[0].liked, true);
+    liked = core.setLiked(liked, "101", false);
+    assert.equal(core.isLiked("101", liked), false);
+  });
+
+  test("normalizes likedPostIds in empty state and backup", () => {
+    assert.deepEqual(core.emptyState().likedPostIds, {});
+    assert.deepEqual(core.normalizeIdMap(undefined), {});
+    const backup = core.exportBackup({
+      tabs: core.defaultTabs(),
+      likedPostIds: { "55": true, "66": false },
+    });
+    assert.equal(backup.likedPostIds["55"], true);
+    assert.equal(backup.likedPostIds["66"], undefined);
+    const imported = core.importBackup({ tabs: core.defaultTabs() });
+    assert.deepEqual(imported.likedPostIds, {});
+  });
+
   test("migrates old default tab scrollCount from 3 to 8", () => {
     const tabs = core.migrateStoredTabs([
       { id: "tab-net-voice", name: "ネット声優検索", query: "q", scrollCount: 3 },
