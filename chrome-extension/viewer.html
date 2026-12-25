@@ -10,13 +10,12 @@
     <div class="app">
       <header class="topbar card">
         <div class="brand">
-          <img src="icons/icon48.png" alt="" width="32" height="32" />
-          <div>
-            <h1>X 専用ビューア</h1>
-            <p class="muted">ログイン中のXセッションで、目的別に投稿を抽出・整理します</p>
-          </div>
+          <img src="icons/icon48.png" alt="" width="24" height="24" />
+          <h1>X 専用ビューア</h1>
         </div>
         <div class="top-actions">
+          <button type="button" id="btn-fetch" class="btn accent">最新を取得</button>
+          <a id="link-open-search" class="btn ghost" href="https://x.com/search" target="_blank" rel="noopener noreferrer">X検索を直接開く</a>
           <button type="button" id="btn-block-manager" class="btn">ブロック管理 (0)</button>
           <button type="button" id="btn-export" class="btn ghost">JSON書き出し</button>
           <label class="btn ghost file-btn">
@@ -27,41 +26,19 @@
       </header>
 
       <section id="posts-view">
-        <nav class="tabbar card" aria-label="目的タブ">
+        <nav class="tabbar card" aria-label="目的タブと表示設定">
           <div id="tab-list" class="tab-list"></div>
           <button type="button" id="btn-add-tab" class="btn accent" title="目的タブを追加">[+]</button>
-          <button type="button" id="btn-edit-tab" class="btn">タブを編集</button>
+          <button type="button" id="btn-edit-tab" class="btn gear-btn" title="タブを編集" aria-label="タブを編集">⚙</button>
+          <label class="sort-label">
+            並び替え
+            <select id="sort-mode">
+              <option value="newest" selected>新着順</option>
+              <option value="score">スコア順</option>
+            </select>
+          </label>
+          <span id="post-count" class="post-count muted">0件</span>
         </nav>
-
-        <section class="toolbar card">
-          <div class="toolbar-main">
-            <button type="button" id="btn-fetch" class="btn accent">最新を取得</button>
-            <a id="link-open-search" class="btn ghost" href="https://x.com/search" target="_blank" rel="noopener noreferrer">X検索を直接開く</a>
-            <span id="fetch-status" class="status-text muted">未取得</span>
-          </div>
-          <div class="toolbar-filters">
-            <label>
-              並び替え
-              <select id="sort-mode">
-                <option value="score">スコア順</option>
-                <option value="newest">新着順</option>
-              </select>
-            </label>
-            <label>
-              状態
-              <select id="status-filter">
-                <option value="all">すべて</option>
-                <option value="pending">未対応のみ</option>
-                <option value="handled">対応済み</option>
-              </select>
-            </label>
-            <label class="grow">
-              結果内検索
-              <input type="search" id="result-search" placeholder="本文・ユーザー名・@handle" />
-            </label>
-          </div>
-          <p id="tab-description" class="muted tab-description"></p>
-        </section>
 
         <section id="banner" class="banner hidden" role="status"></section>
         <section id="post-list" class="post-list" aria-live="polite"></section>

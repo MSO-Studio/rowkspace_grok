@@ -992,7 +992,7 @@
       if (status === "handled" && !post.handled) return false;
       return true;
     });
-    const sortMode = opts.sortMode === "newest" ? "newest" : "score";
+    const sortMode = opts.sortMode === "score" ? "score" : "newest";
     filtered.sort((a, b) => {
       if (sortMode === "newest") {
         return String(b.timestamp || "").localeCompare(String(a.timestamp || ""));

@@ -305,6 +305,17 @@ test("status filter, search, and handled toggle", () => {
     sortMode: "score",
   });
   assert.strictEqual(searched.length, 1);
+  const defaultSorted = core.filterPosts(posts, {
+    tab,
+    handledPostIds: {},
+  });
+  assert.strictEqual(defaultSorted[0].id, "2");
+  const scoreSorted = core.filterPosts(posts, {
+    tab,
+    handledPostIds: {},
+    sortMode: "score",
+  });
+  assert.ok(scoreSorted[0].score >= scoreSorted[1].score);
   handled = core.setHandled(handled, "1", false);
   assert.strictEqual(core.isHandled("1", handled), false);
 });

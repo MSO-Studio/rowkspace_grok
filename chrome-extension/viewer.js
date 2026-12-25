@@ -13,11 +13,8 @@
     editTab: document.getElementById("btn-edit-tab"),
     fetchBtn: document.getElementById("btn-fetch"),
     openSearch: document.getElementById("link-open-search"),
-    fetchStatus: document.getElementById("fetch-status"),
+    postCount: document.getElementById("post-count"),
     sortMode: document.getElementById("sort-mode"),
-    statusFilter: document.getElementById("status-filter"),
-    resultSearch: document.getElementById("result-search"),
-    tabDescription: document.getElementById("tab-description"),
     banner: document.getElementById("banner"),
     postList: document.getElementById("post-list"),
     postsView: document.getElementById("posts-view"),
@@ -53,9 +50,7 @@
 
   const state = core.emptyState();
   let viewMode = "posts";
-  let sortMode = "score";
-  let statusFilter = "all";
-  let searchText = "";
+  let sortMode = "newest";
   let fetching = false;
   let toastTimer = null;
   let lastBlockedHandle = "";
@@ -81,14 +76,6 @@
     els.fetchBtn.addEventListener("click", onFetch);
     els.sortMode.addEventListener("change", () => {
       sortMode = els.sortMode.value;
-      renderPosts();
-    });
-    els.statusFilter.addEventListener("change", () => {
-      statusFilter = els.statusFilter.value;
-      renderPosts();
-    });
-    els.resultSearch.addEventListener("input", () => {
-      searchText = els.resultSearch.value;
       renderPosts();
     });
     els.blockManagerBtn.addEventListener("click", () => {
@@ -211,22 +198,9 @@
 
   function renderToolbar() {
     const tab = activeTab();
-    els.tabDescription.textContent = tab.description || "";
     els.openSearch.href = core.buildSearchUrl(tab.query, tab.searchMode);
-    const bucket = state.resultsByTab[tab.id];
-    if (fetching) {
-      els.fetchStatus.textContent = "取得中… バックグラウンドでX検索を開いています";
-    } else if (bucket && bucket.fetchedAt) {
-      els.fetchStatus.textContent =
-        bucket.posts.length +
-        " 件取得 / " +
-        formatLocalTime(bucket.fetchedAt) +
-        " / " +
-        (tab.searchMode === "top" ? "話題" : "最新");
-    } else {
-      els.fetchStatus.textContent = "未取得";
-    }
     els.fetchBtn.disabled = fetching;
+    els.fetchBtn.textContent = fetching ? "取得中…" : "最新を取得";
   }
 
   function renderPosts() {
@@ -236,10 +210,9 @@
       blockedUsers: state.blockedUsers,
       handledPostIds: state.handledPostIds,
       likedPostIds: state.likedPostIds,
-      searchText,
-      statusFilter,
       sortMode,
     });
+    els.postCount.textContent = posts.length + "件";
 
     els.postList.innerHTML = "";
     if (!currentResults().length) {
@@ -268,15 +241,18 @@
     const identity = document.createElement("div");
     identity.className = "identity";
     identity.appendChild(renderAvatar(post));
-    const author = document.createElement("div");
-    author.className = "author";
-    author.innerHTML =
-      "<strong></strong><span class='handle'></span><span class='time'></span>";
-    author.querySelector("strong").textContent = post.authorName || post.authorHandle;
-    author.querySelector(".handle").textContent = post.authorHandle;
-    author.querySelector(".time").textContent =
-      post.displayTime || formatLocalTime(post.timestamp);
-    identity.appendChild(author);
+    const name = document.createElement("strong");
+    name.className = "author-name";
+    name.textContent = post.authorName || post.authorHandle;
+    const handle = document.createElement("span");
+    handle.className = "handle";
+    handle.textContent = post.authorHandle;
+    const time = document.createElement("span");
+    time.className = "time";
+    time.textContent = post.displayTime || formatLocalTime(post.timestamp);
+    identity.appendChild(name);
+    identity.appendChild(handle);
+    identity.appendChild(time);
     const score = document.createElement("span");
     score.className = "score-pill";
     score.textContent = "スコア " + post.score;
@@ -289,28 +265,21 @@
 
     const mediaBlock = renderMedia(post);
 
-    const badges = document.createElement("div");
-    badges.className = "badges post-meta";
+    const meta = document.createElement("div");
+    meta.className = "post-meta";
     for (const kw of post.matchedBoostKeywords || []) {
       const badge = document.createElement("span");
       badge.className = "badge";
       badge.textContent = kw;
-      badges.appendChild(badge);
-    }
-    if (post.hasMedia) {
-      const media = document.createElement("span");
-      media.className = "media-pill";
-      media.textContent = "メディアあり";
-      badges.appendChild(media);
+      meta.appendChild(badge);
     }
     if (post.handled) {
       const handled = document.createElement("span");
       handled.className = "handled-pill";
       handled.textContent = "対応済み";
-      badges.appendChild(handled);
+      meta.appendChild(handled);
     }
-
-    const metrics = document.createElement("div");
+    const metrics = document.createElement("span");
     metrics.className = "metrics";
     metrics.textContent =
       "返信 " +
@@ -319,14 +288,12 @@
       post.reposts +
       " ・ いいね " +
       post.likes;
+    meta.appendChild(metrics);
 
     const actions = document.createElement("div");
     actions.className = "post-actions";
     actions.appendChild(actionButton("URLを開く", () => openPost(post.url)));
     actions.appendChild(actionButton("URLコピー", () => copyPostUrl(post.url)));
-    actions.appendChild(
-      actionButton("ユーザーをブロック", () => blockFromPost(post.authorHandle))
-    );
     const liking = likingPostIds.has(String(post.id));
     const likeBtn = actionButton(
       liking ? "いいね中..." : post.liked ? "♥ いいね済み" : "♡ いいね",
@@ -336,6 +303,9 @@
     if (post.liked) likeBtn.classList.add("liked");
     likeBtn.disabled = liking || post.liked;
     actions.appendChild(likeBtn);
+    actions.appendChild(
+      actionButton("ユーザーをブロック", () => blockFromPost(post.authorHandle))
+    );
     const handledBtn = actionButton(post.handled ? "未対応に戻す" : "対応済み", () =>
       toggleHandled(post.id)
     );
@@ -344,8 +314,7 @@
     card.appendChild(head);
     card.appendChild(text);
     if (mediaBlock) card.appendChild(mediaBlock);
-    card.appendChild(badges);
-    card.appendChild(metrics);
+    card.appendChild(meta);
     card.appendChild(actions);
     return card;
   }
@@ -361,8 +330,8 @@
       const img = document.createElement("img");
       img.src = post.avatarUrl;
       img.alt = "";
-      img.width = 40;
-      img.height = 40;
+      img.width = 30;
+      img.height = 30;
       img.referrerPolicy = "no-referrer";
       img.addEventListener("error", () => {
         img.remove();

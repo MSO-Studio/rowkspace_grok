@@ -491,6 +491,40 @@ describe("scroll count and stored post compatibility", () => {
     assert.deepEqual(imported.likedPostIds, {});
   });
 
+  test("defaults filterPosts sort to newest when sortMode is omitted", () => {
+    const tab = core.defaultTabs()[0];
+    const posts = [
+      {
+        id: "old",
+        url: "https://x.com/a/status/1",
+        authorHandle: "@a",
+        text: "切り出し依頼",
+        timestamp: "2026-12-25T01:00:00.000Z",
+        likes: 80,
+        reposts: 10,
+        replies: 4,
+      },
+      {
+        id: "new",
+        url: "https://x.com/b/status/2",
+        authorHandle: "@b",
+        text: "雑談",
+        timestamp: "2026-12-25T08:00:00.000Z",
+        likes: 0,
+        reposts: 0,
+        replies: 0,
+      },
+    ];
+    const newestDefault = core.filterPosts(posts, { tab, handledPostIds: {} });
+    assert.equal(newestDefault[0].id, "new");
+    const scoreSorted = core.filterPosts(posts, {
+      tab,
+      handledPostIds: {},
+      sortMode: "score",
+    });
+    assert.equal(scoreSorted[0].id, "old");
+  });
+
   test("migrates old default tab scrollCount from 3 to 8", () => {
     const tabs = core.migrateStoredTabs([
       { id: "tab-net-voice", name: "ネット声優検索", query: "q", scrollCount: 3 },
