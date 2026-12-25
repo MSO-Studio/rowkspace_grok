@@ -1,0 +1,439 @@
+:root,
+html[data-theme="dark"] {
+  --bg: #14161c;
+  --bg-elev: #1c2029;
+  --bg-soft: #252b38;
+  --text: #f4efe6;
+  --muted: #b7b0a4;
+  --line: #343b4a;
+  --accent: #e0a04a;
+  --accent-text: #1a140c;
+  --danger: #e07a6a;
+  --ok: #7dcaa0;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #f4efe6;
+  --bg-elev: #fffdf8;
+  --bg-soft: #efe6d6;
+  --text: #241f18;
+  --muted: #6d6458;
+  --line: #ddd2c2;
+  --accent: #b56b12;
+  --accent-text: #fffaf2;
+  --danger: #b24538;
+  --ok: #2d7a52;
+  --shadow: 0 16px 40px rgba(70, 50, 20, 0.12);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  min-height: 100dvh;
+  font-family: "Noto Sans JP", sans-serif;
+  line-height: 1.6;
+}
+
+button,
+input,
+select,
+textarea,
+a {
+  font: inherit;
+}
+
+button,
+.primary-btn,
+.ghost-btn,
+.danger-btn,
+.file-btn,
+.status-btn,
+.chip,
+.nav-btn,
+.bottom-btn,
+.template-btn {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.primary-btn,
+.chip.active,
+.nav-btn.active,
+.bottom-btn.active,
+.template-btn.active,
+.status-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.danger-btn {
+  color: var(--danger);
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.sidebar {
+  display: none;
+}
+
+.main-column {
+  padding: 1rem 1rem 6.5rem;
+  width: min(920px, 100%);
+  margin: 0 auto;
+}
+
+.topbar,
+.panel-head,
+.row-actions,
+.card-top,
+.progress-label,
+.inline-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.brand h1,
+.panel h2,
+.card h3,
+.modal h3 {
+  margin: 0.15rem 0;
+  line-height: 1.3;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.muted,
+.meta,
+.query {
+  color: var(--muted);
+}
+
+.panel,
+.card,
+.modal,
+.check-item,
+.history-card,
+.streak {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.panel {
+  padding: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.card-list,
+.stack,
+.filters,
+.template-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.card,
+.check-item,
+.history-card {
+  padding: 0.95rem;
+}
+
+.card p,
+.memo {
+  margin: 0.4rem 0;
+  overflow-wrap: anywhere;
+}
+
+.memo {
+  background: var(--bg-soft);
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
+}
+
+.chip-row,
+.status-row,
+.history-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip,
+.status-btn {
+  min-height: 40px;
+  border-radius: 999px;
+  padding-inline: 0.8rem;
+}
+
+.chip.static {
+  cursor: default;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  background: var(--bg-soft);
+  font-size: 0.85rem;
+}
+
+.field,
+.stack.tight {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field span {
+  font-weight: 700;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0.75rem 0.8rem;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 7rem;
+}
+
+.counter {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+
+.counter.over {
+  color: var(--danger);
+}
+
+.banner,
+.empty {
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.banner.error {
+  color: var(--danger);
+}
+
+.banner.ok {
+  color: var(--ok);
+}
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+  padding: 0.55rem 0.55rem calc(0.55rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+}
+
+.bottom-btn {
+  min-height: 48px;
+  padding-inline: 0.2rem;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 10, 14, 0.62);
+  display: grid;
+  place-items: end center;
+  padding: 0.75rem;
+  z-index: 20;
+}
+
+.modal {
+  width: min(640px, 100%);
+  max-height: min(88dvh, 820px);
+  overflow: auto;
+  padding: 1rem;
+}
+
+.file-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.progress-wrap {
+  margin: 1rem 0;
+}
+
+.progress-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.streak {
+  min-width: 92px;
+  padding: 0.6rem 0.8rem;
+  text-align: center;
+}
+
+.streak strong {
+  display: block;
+  font-size: 1.6rem;
+}
+
+.check-item {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.check-item label {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.check-item input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.15rem;
+  flex: 0 0 auto;
+}
+
+.check-item label {
+  min-height: 44px;
+  align-items: center;
+}
+
+.check-item.done span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.inline-form input {
+  flex: 1 1 220px;
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.history-card {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.query {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    grid-template-columns: 280px 1fr;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.4rem 1.1rem;
+    border-right: 1px solid var(--line);
+    background: var(--bg-elev);
+    min-height: 100dvh;
+    position: sticky;
+    top: 0;
+  }
+
+  .side-nav {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .nav-btn {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .topbar,
+  .bottom-nav {
+    display: none;
+  }
+
+  .main-column {
+    padding: 1.6rem 1.6rem 2rem;
+    margin: 0;
+    width: 100%;
+  }
+
+  .modal-backdrop {
+    place-items: center;
+  }
+
+  .history-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
