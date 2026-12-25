@@ -189,18 +189,107 @@
     return new Date(ms).toISOString();
   }
 
+  function decodeCssUrls(value) {
+    const text = String(value || "");
+    const urls = [];
+    const re = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
+    let match;
+    while ((match = re.exec(text))) {
+      const url = String(match[2] || "").trim();
+      if (url) urls.push(url);
+    }
+    return urls;
+  }
+
+  function urlsFromSrcset(srcset) {
+    return String(srcset || "")
+      .split(",")
+      .map((part) => part.trim().split(/\s+/)[0])
+      .filter(Boolean);
+  }
+
+  function computedBackgroundImage(el) {
+    if (!el) return "";
+    try {
+      const view =
+        (el.ownerDocument && el.ownerDocument.defaultView) ||
+        (typeof window !== "undefined" ? window : null);
+      const getter =
+        (view && typeof view.getComputedStyle === "function" && view.getComputedStyle) ||
+        (typeof getComputedStyle === "function" ? getComputedStyle : null);
+      if (!getter) return "";
+      const style = getter.call(view || null, el);
+      return (style && style.backgroundImage) || "";
+    } catch (_error) {
+      return "";
+    }
+  }
+
+  function collectImageUrlsFromElement(el) {
+    if (!el) return [];
+    const urls = [];
+    if (typeof el.getAttribute === "function") {
+      urls.push(el.getAttribute("src"));
+      urls.push.apply(urls, urlsFromSrcset(el.getAttribute("srcset")));
+      urls.push.apply(urls, decodeCssUrls(el.getAttribute("style")));
+    }
+    urls.push(el.currentSrc, el.src);
+    if (el.style && el.style.backgroundImage) {
+      urls.push.apply(urls, decodeCssUrls(el.style.backgroundImage));
+    }
+    urls.push.apply(urls, decodeCssUrls(computedBackgroundImage(el)));
+    return urls
+      .map((url) => String(url || "").trim())
+      .filter((url) => url && !/^data:/i.test(url));
+  }
+
+  function collectImageUrlsFromTree(root) {
+    const urls = collectImageUrlsFromElement(root);
+    if (root && typeof root.querySelectorAll === "function") {
+      const nodes = Array.from(root.querySelectorAll("img, div, span, a, video") || []);
+      for (const node of nodes) {
+        urls.push.apply(urls, collectImageUrlsFromElement(node));
+      }
+    }
+    return urls;
+  }
+
+  function firstMatchingUrl(urls, predicate) {
+    for (const url of urls || []) {
+      if (/^https:\/\//i.test(url) && (!predicate || predicate(url))) return url;
+    }
+    return "";
+  }
+
   function imgSrc(img) {
-    if (!img) return "";
-    return String(
-      (typeof img.getAttribute === "function" && img.getAttribute("src")) ||
-        img.currentSrc ||
-        img.src ||
-        ""
-    ).trim();
+    return firstMatchingUrl(collectImageUrlsFromElement(img)) ||
+      String(
+        (img && typeof img.getAttribute === "function" && img.getAttribute("src")) ||
+          (img && (img.currentSrc || img.src)) ||
+          ""
+      ).trim();
   }
 
   function isAvatarUrl(url) {
-    return /pbs\.twimg\.com\/profile_images/i.test(String(url || ""));
+    const value = String(url || "");
+    return (
+      /pbs\.twimg\.com\/profile_images/i.test(value) ||
+      /abs\.twimg\.com\/sticky\/default_profile_images/i.test(value)
+    );
+  }
+
+  function isMediaImageUrl(url) {
+    const value = String(url || "");
+    return (
+      /pbs\.twimg\.com\/media\//i.test(value) ||
+      /pbs\.twimg\.com\/card_img\//i.test(value)
+    );
+  }
+
+  function isVideoThumbUrl(url) {
+    return /pbs\.twimg\.com\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\//i.test(
+      String(url || "")
+    );
   }
 
   function isEmojiOrSvgUrl(url) {
@@ -210,6 +299,12 @@
       /emoji/i.test(value) ||
       /abs-0\.twimg\.com\/emoji/i.test(value)
     );
+  }
+
+  function isInsideQuotedTweet(el, article) {
+    if (!el || typeof el.closest !== "function") return false;
+    const quote = el.closest('[data-testid="quoteTweet"]');
+    return Boolean(quote && quote !== article);
   }
 
   function mediaDedupeKey(url) {
@@ -228,37 +323,107 @@
 
   function extractAvatarUrl(article) {
     if (!article || typeof article.querySelector !== "function") return "";
-    const avatarImg =
-      article.querySelector('[data-testid="Tweet-User-Avatar"] img') ||
-      article.querySelector('img[src*="pbs.twimg.com/profile_images"]');
-    const url = imgSrc(avatarImg);
-    return url;
+    const avatarRoot = article.querySelector('[data-testid="Tweet-User-Avatar"]');
+    const fromRoot = firstMatchingUrl(collectImageUrlsFromTree(avatarRoot), isAvatarUrl);
+    if (fromRoot) return fromRoot;
+
+    const fallbackNodes = [];
+    if (typeof article.querySelectorAll === "function") {
+      fallbackNodes.push.apply(
+        fallbackNodes,
+        Array.from(
+          article.querySelectorAll(
+            'img[src*="pbs.twimg.com/profile_images"], img[src*="default_profile_images"], [style*="pbs.twimg.com/profile_images"], [style*="default_profile_images"]'
+          ) || []
+        )
+      );
+    }
+    for (const node of fallbackNodes) {
+      if (isInsideQuotedTweet(node, article)) continue;
+      const url = firstMatchingUrl(collectImageUrlsFromElement(node), isAvatarUrl);
+      if (url) return url;
+    }
+
+    const anyAvatar = firstMatchingUrl(
+      collectImageUrlsFromTree(article),
+      isAvatarUrl
+    );
+    return anyAvatar;
+  }
+
+  function pushImageItem(items, seen, url, alt) {
+    if (!url || isAvatarUrl(url) || isEmojiOrSvgUrl(url) || isVideoThumbUrl(url)) {
+      return;
+    }
+    const key = mediaDedupeKey(url);
+    if (seen.has(key) || seen.has(url)) return;
+    seen.add(key);
+    seen.add(url);
+    items.push({
+      type: "image",
+      url,
+      alt: String(alt || "").trim(),
+    });
   }
 
   function extractImageMedia(article) {
     if (!article || typeof article.querySelectorAll !== "function") return [];
-    const photos = Array.from(
-      article.querySelectorAll('[data-testid="tweetPhoto"] img') || []
-    );
     const seen = new Set();
     const items = [];
-    for (const img of photos) {
-      const url = imgSrc(img);
-      if (!url || isAvatarUrl(url) || isEmojiOrSvgUrl(url)) continue;
-      const key = mediaDedupeKey(url);
-      if (seen.has(key) || seen.has(url)) continue;
-      seen.add(key);
-      seen.add(url);
-      items.push({
-        type: "image",
-        url,
-        alt: String(
-          (typeof img.getAttribute === "function" && img.getAttribute("alt")) ||
-            img.alt ||
-            ""
-        ).trim(),
-      });
+
+    const photoRoots = Array.from(
+      article.querySelectorAll('[data-testid="tweetPhoto"]') || []
+    );
+    for (const root of photoRoots) {
+      if (isInsideQuotedTweet(root, article)) continue;
+      const urls = collectImageUrlsFromTree(root).filter(
+        (url) => isMediaImageUrl(url) || /^https:\/\//i.test(url)
+      );
+      const img =
+        typeof root.querySelector === "function" ? root.querySelector("img") : null;
+      const alt =
+        (img && typeof img.getAttribute === "function" && img.getAttribute("alt")) ||
+        (img && img.alt) ||
+        "";
+      for (const url of urls) {
+        if (isMediaImageUrl(url) || (!isAvatarUrl(url) && !isVideoThumbUrl(url))) {
+          pushImageItem(items, seen, url, alt);
+        }
+      }
     }
+
+    const fallbackNodes = Array.from(
+      article.querySelectorAll(
+        'img[src*="pbs.twimg.com/media/"], [style*="pbs.twimg.com/media/"]'
+      ) || []
+    );
+    for (const node of fallbackNodes) {
+      if (isInsideQuotedTweet(node, article)) continue;
+      const url = firstMatchingUrl(collectImageUrlsFromElement(node), isMediaImageUrl);
+      const alt =
+        (typeof node.getAttribute === "function" && node.getAttribute("alt")) ||
+        node.alt ||
+        "";
+      pushImageItem(items, seen, url, alt);
+    }
+
+    const cardRoots = [];
+    for (const selector of [
+      '[data-testid="card.wrapper"]',
+      '[data-testid="card.layoutLarge.media"]',
+      '[data-testid="card.layoutSmall.media"]',
+    ]) {
+      cardRoots.push.apply(
+        cardRoots,
+        Array.from(article.querySelectorAll(selector) || [])
+      );
+    }
+    for (const root of cardRoots) {
+      if (isInsideQuotedTweet(root, article)) continue;
+      const urls = collectImageUrlsFromTree(root).filter(isMediaImageUrl);
+      for (const url of urls) pushImageItem(items, seen, url, "");
+    }
+
     return items;
   }
 
@@ -301,14 +466,16 @@
           video.poster)) ||
       "";
     if (poster) return String(poster).trim();
-    if (container && typeof container.querySelector === "function") {
-      const preview =
-        container.querySelector("img[src]") ||
-        container.querySelector("img");
-      const url = imgSrc(preview);
-      if (url && !isAvatarUrl(url) && !isEmojiOrSvgUrl(url)) return url;
-    }
-    return "";
+    const urls = collectImageUrlsFromTree(container).concat(
+      collectImageUrlsFromElement(video)
+    );
+    const thumb = firstMatchingUrl(urls, isVideoThumbUrl);
+    if (thumb) return thumb;
+    const preview = firstMatchingUrl(
+      urls,
+      (url) => !isAvatarUrl(url) && !isEmojiOrSvgUrl(url)
+    );
+    return preview;
   }
 
   function isGifContainer(container, video) {
@@ -406,17 +573,77 @@
       avatarUrl: String(src.avatarUrl || "").trim(),
       media,
       hasMedia: Boolean(src.hasMedia || media.length),
+      authorName: stripAuthorTimeSuffix(src.authorName, src.displayTime),
     });
   }
 
-  function extractAuthorName(userNameText, handle) {
+  function mediaRichness(media) {
+    return (media || []).reduce((score, item) => {
+      if (!item) return score;
+      if (item.type === "image" && item.url) return score + 2;
+      if (item.type === "video" || item.type === "gif") {
+        return score + (item.posterUrl ? 1 : 0) + (item.videoUrl ? 2 : 1);
+      }
+      return score;
+    }, 0);
+  }
+
+  function mergePost(existing, incoming) {
+    const current = normalizePost(existing || {});
+    const next = normalizePost(incoming || {});
+    const media =
+      mediaRichness(next.media) > mediaRichness(current.media)
+        ? next.media
+        : current.media;
+    return Object.assign({}, current, next, {
+      avatarUrl: next.avatarUrl || current.avatarUrl,
+      media,
+      hasMedia: Boolean(current.hasMedia || next.hasMedia || media.length),
+      text: next.text || current.text,
+      authorName: next.authorName || current.authorName,
+    });
+  }
+
+  function stripAuthorTimeSuffix(name, displayTime) {
+    let text = String(name || "").replace(/\s+/g, " ").trim();
+    const time = String(displayTime || "").trim();
+    if (time) {
+      const escaped = time.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      text = text.replace(new RegExp("\\s*[·・•]?\\s*" + escaped + "\\s*$"), "");
+    }
+    text = text
+      .replace(/\s*[·・•]\s*\d+\s*(秒|分|時間|日|週間|か月|ヶ月|年)\s*$/u, "")
+      .replace(/\s*[·・•]\s*\d+\s*[smhdwy]\s*$/i, "")
+      .replace(/\s*[·・•]\s*$/u, "")
+      .trim();
+    return text;
+  }
+
+  function userNameTextWithoutTime(userName, displayTime) {
+    if (!userName) return "";
+    let text = String(userName.textContent || "");
+    if (typeof userName.querySelectorAll === "function") {
+      const times = Array.from(userName.querySelectorAll("time") || []);
+      for (const timeEl of times) {
+        const timeText = String(timeEl.textContent || "").trim();
+        if (timeText) text = text.split(timeText).join(" ");
+      }
+    }
+    if (displayTime) text = text.split(displayTime).join(" ");
+    return text;
+  }
+
+  function extractAuthorName(userNameText, handle, displayTime) {
     const text = String(userNameText || "").replace(/\s+/g, " ").trim();
     if (!text) return handleSlug(handle);
-    const withoutHandle = text
-      .replace(new RegExp(handle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), "")
-      .replace(/@\w+/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
+    const withoutHandle = stripAuthorTimeSuffix(
+      text
+        .replace(new RegExp(handle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), "")
+        .replace(/@\w+/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+      displayTime
+    );
     return withoutHandle || handleSlug(handle);
   }
 
@@ -433,7 +660,11 @@
     return {
       id: parsed.id,
       url: parsed.url,
-      authorName: extractAuthorName(snap.userNameText, authorHandle),
+      authorName: extractAuthorName(
+        snap.userNameText,
+        authorHandle,
+        snap.displayTime
+      ),
       authorHandle,
       text: String(snap.tweetText || "").trim(),
       timestamp: toIsoTimestamp(snap.datetime),
@@ -478,7 +709,10 @@
       statusHrefs: statusAnchors.map((a) => a.getAttribute("href")),
       datetime: timeEl ? timeEl.getAttribute("datetime") : "",
       displayTime: timeEl ? String(timeEl.textContent || "").trim() : "",
-      userNameText: userName ? userName.textContent || "" : "",
+      userNameText: userNameTextWithoutTime(
+        userName,
+        timeEl ? String(timeEl.textContent || "").trim() : ""
+      ),
       tweetText: tweetText
         ? tweetText.textContent || ""
         : String(article.textContent || ""),
@@ -828,6 +1062,7 @@
     playableVideoUrl,
     normalizeMediaItem,
     normalizePost,
+    mergePost,
     migrateStoredTabs,
     normalizeTab,
     createTab,

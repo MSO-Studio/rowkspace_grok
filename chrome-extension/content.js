@@ -46,6 +46,8 @@
       };
     }
 
+    await sleep(700);
+
     const collected = new Map();
     collectInto(collected);
 
@@ -58,6 +60,8 @@
       else emptyStreak += 1;
       if (emptyStreak >= 2) break;
     }
+
+    collectInto(collected);
 
     return {
       ok: true,
@@ -112,7 +116,10 @@
     const articles = document.querySelectorAll('article[data-testid="tweet"]');
     for (const article of articles) {
       const post = XViewerCore.parseTweetArticle(article);
-      if (post && post.url && !map.has(post.url)) {
+      if (!post || !post.url) continue;
+      if (map.has(post.url)) {
+        map.set(post.url, XViewerCore.mergePost(map.get(post.url), post));
+      } else {
         map.set(post.url, post);
       }
     }

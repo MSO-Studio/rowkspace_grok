@@ -83,8 +83,10 @@ function createMockArticle(snapshot) {
       }
       if (selector === '[data-testid="videoPlayer"]') return null;
       if (selector === '[data-testid="videoComponent"]') return null;
+      if (selector === '[data-testid="Tweet-User-Avatar"]') return null;
       if (selector === '[data-testid="Tweet-User-Avatar"] img') return null;
       if (selector === 'img[src*="pbs.twimg.com/profile_images"]') return null;
+      if (selector === '[data-testid="card.wrapper"]') return null;
       if (selector === "video") return null;
       return null;
     },
@@ -96,6 +98,11 @@ function createMockArticle(snapshot) {
           },
         }));
       }
+      if (selector === '[data-testid="tweetPhoto"]') return [];
+      if (selector === '[data-testid="tweetPhoto"] img') return [];
+      if (selector === '[data-testid="card.wrapper"]') return [];
+      if (selector === '[data-testid="card.layoutLarge.media"]') return [];
+      if (selector === '[data-testid="card.layoutSmall.media"]') return [];
       return [];
     },
   };

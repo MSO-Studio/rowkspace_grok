@@ -19,9 +19,87 @@ function createRichArticle(spec) {
   const avatarImg = spec.avatarUrl
     ? attrNode({ src: spec.avatarUrl, alt: "" })
     : null;
+  const avatarBg = spec.avatarBackgroundUrl
+    ? attrNode(
+        { style: 'background-image: url("' + spec.avatarBackgroundUrl + '")' },
+        {
+          style: {
+            backgroundImage: 'url("' + spec.avatarBackgroundUrl + '")',
+          },
+        }
+      )
+    : null;
+  const avatarRoot =
+    avatarImg || avatarBg
+      ? {
+          querySelector(selector) {
+            if (selector === "img") return avatarImg;
+            return null;
+          },
+          querySelectorAll(selector) {
+            if (selector === "img, div, span, a, video") {
+              return [avatarImg, avatarBg].filter(Boolean);
+            }
+            if (selector === "img") return avatarImg ? [avatarImg] : [];
+            return [];
+          },
+        }
+      : null;
   const photoImgs = (spec.photos || []).map((photo) =>
     attrNode({ src: photo.url, alt: photo.alt || "" })
   );
+  const photoRoots = (spec.photos || []).map((photo, index) => {
+    const img = photo.url ? photoImgs[index] : null;
+    const bg = photo.backgroundUrl
+      ? attrNode(
+          {
+            style: 'background-image: url("' + photo.backgroundUrl + '")',
+          },
+          {
+            style: {
+              backgroundImage: 'url("' + photo.backgroundUrl + '")',
+            },
+          }
+        )
+      : null;
+    return {
+      querySelector(selector) {
+        if (selector === "img") return img;
+        return null;
+      },
+      querySelectorAll(selector) {
+        if (selector === "img, div, span, a, video") {
+          return [img, bg].filter(Boolean);
+        }
+        if (selector === "img") return img ? [img] : [];
+        return [];
+      },
+    };
+  });
+  const cardRoot = spec.cardImageUrl
+    ? {
+        querySelector() {
+          return null;
+        },
+        querySelectorAll(selector) {
+          if (selector === "img, div, span, a, video") {
+            return [
+              attrNode(
+                {
+                  style: 'background-image: url("' + spec.cardImageUrl + '")',
+                },
+                {
+                  style: {
+                    backgroundImage: 'url("' + spec.cardImageUrl + '")',
+                  },
+                }
+              ),
+            ];
+          }
+          return [];
+        },
+      }
+    : null;
   const videoEl = spec.video
     ? attrNode(
         {
@@ -71,6 +149,14 @@ function createRichArticle(spec) {
             if (selector === "img[src]" || selector === "img") return previewImg;
             return null;
           },
+          querySelectorAll(selector) {
+            if (selector === "img, div, span, a, video") {
+              return [videoEl, previewImg].filter(Boolean);
+            }
+            if (selector === "video") return videoEl ? [videoEl] : [];
+            if (selector === "img") return previewImg ? [previewImg] : [];
+            return [];
+          },
           textContent: spec.video.containerLabel || "",
         }
       )
@@ -110,11 +196,13 @@ function createRichArticle(spec) {
       if (selector === '[data-testid="reply"]') {
         return attrNode({ "aria-label": spec.replyLabel || "0" });
       }
+      if (selector === '[data-testid="Tweet-User-Avatar"]') return avatarRoot;
       if (selector === '[data-testid="Tweet-User-Avatar"] img') return avatarImg;
       if (selector === 'img[src*="pbs.twimg.com/profile_images"]') return avatarImg;
       if (selector === '[data-testid="tweetPhoto"]') {
-        return photoImgs.length ? { ok: true } : null;
+        return photoRoots.length ? photoRoots[0] : null;
       }
+      if (selector === '[data-testid="card.wrapper"]') return cardRoot;
       if (selector === '[data-testid="videoPlayer"]') return videoContainer;
       if (selector === '[data-testid="videoComponent"]') return null;
       if (selector === "video") return videoEl;
@@ -124,7 +212,25 @@ function createRichArticle(spec) {
       if (selector === 'a[href*="/status/"]') {
         return [attrNode({ href: spec.timeHref })];
       }
+      if (selector === '[data-testid="tweetPhoto"]') return photoRoots;
       if (selector === '[data-testid="tweetPhoto"] img') return photoImgs;
+      if (selector === '[data-testid="card.wrapper"]') {
+        return cardRoot ? [cardRoot] : [];
+      }
+      if (selector === '[data-testid="card.layoutLarge.media"]') return [];
+      if (selector === '[data-testid="card.layoutSmall.media"]') return [];
+      if (
+        selector ===
+        'img[src*="pbs.twimg.com/media/"], [style*="pbs.twimg.com/media/"]'
+      ) {
+        return photoImgs;
+      }
+      if (
+        selector ===
+        'img[src*="pbs.twimg.com/profile_images"], img[src*="default_profile_images"], [style*="pbs.twimg.com/profile_images"], [style*="default_profile_images"]'
+      ) {
+        return avatarImg ? [avatarImg] : [];
+      }
       if (selector === '[data-testid="videoPlayer"]') {
         return videoContainer ? [videoContainer] : [];
       }
@@ -186,6 +292,49 @@ describe("avatar and media extraction", () => {
     );
     assert.equal(post.media[0].alt, "1枚目");
     assert.equal(post.hasMedia, true);
+  });
+
+  test("extracts avatar from background-image when img src is missing", () => {
+    const article = createRichArticle({
+      timeHref: "/kzmari/status/501",
+      userNameText: "kzmari @kzmari · 25秒",
+      displayTime: "25秒",
+      tweetText: "依頼募集",
+      avatarBackgroundUrl:
+        "https://pbs.twimg.com/profile_images/22/kzmari_normal.jpg",
+    });
+    const post = core.parseTweetArticle(article);
+    assert.equal(
+      post.avatarUrl,
+      "https://pbs.twimg.com/profile_images/22/kzmari_normal.jpg"
+    );
+    assert.equal(post.authorName, "kzmari");
+  });
+
+  test("extracts media from background-image and card previews", () => {
+    const article = createRichArticle({
+      timeHref: "/studio/status/502",
+      userNameText: "甘夜かな♡新人同人声優 @amaya · 7時間",
+      displayTime: "7時間",
+      tweetText: "サンプル画像",
+      photos: [
+        {
+          backgroundUrl: "https://pbs.twimg.com/media/BGONLY?format=jpg&name=small",
+        },
+      ],
+      cardImageUrl: "https://pbs.twimg.com/card_img/123/preview.jpg",
+    });
+    const post = core.parseTweetArticle(article);
+    assert.equal(post.authorName, "甘夜かな♡新人同人声優");
+    assert.equal(post.media.length, 2);
+    assert.equal(
+      post.media[0].url,
+      "https://pbs.twimg.com/media/BGONLY?format=jpg&name=small"
+    );
+    assert.equal(
+      post.media[1].url,
+      "https://pbs.twimg.com/card_img/123/preview.jpg"
+    );
   });
 
   test("keeps direct https mp4 and drops blob video urls", () => {
@@ -257,6 +406,60 @@ describe("scroll count and stored post compatibility", () => {
     assert.equal(post.avatarUrl, "");
     assert.deepEqual(post.media, []);
     assert.equal(post.hasMedia, true);
+  });
+
+  test("mergePost keeps richer avatar and media from a later parse", () => {
+    const merged = core.mergePost(
+      {
+        id: "1",
+        url: "https://x.com/a/status/1",
+        authorHandle: "@a",
+        authorName: "A",
+        avatarUrl: "",
+        media: [],
+        hasMedia: false,
+      },
+      {
+        id: "1",
+        url: "https://x.com/a/status/1",
+        authorHandle: "@a",
+        authorName: "A",
+        avatarUrl: "https://pbs.twimg.com/profile_images/1/a.jpg",
+        media: [
+          {
+            type: "image",
+            url: "https://pbs.twimg.com/media/ZZZ?format=jpg&name=small",
+            alt: "画像",
+          },
+        ],
+        hasMedia: true,
+      }
+    );
+    assert.equal(
+      merged.avatarUrl,
+      "https://pbs.twimg.com/profile_images/1/a.jpg"
+    );
+    assert.equal(merged.media.length, 1);
+    assert.equal(merged.hasMedia, true);
+  });
+
+  test("strips concatenated display time from authorName", () => {
+    const post = core.parseTweetSnapshot({
+      timeHref: "/kzmari/status/1",
+      statusHrefs: ["/kzmari/status/1"],
+      userNameText: "kzmari·25秒",
+      displayTime: "25秒",
+      tweetText: "hello",
+    });
+    assert.equal(post.authorName, "kzmari");
+    const named = core.parseTweetSnapshot({
+      timeHref: "/amaya/status/2",
+      statusHrefs: ["/amaya/status/2"],
+      userNameText: "甘夜かな♡新人同人声優·7時間",
+      displayTime: "7時間",
+      tweetText: "hello",
+    });
+    assert.equal(named.authorName, "甘夜かな♡新人同人声優");
   });
 
   test("migrates old default tab scrollCount from 3 to 8", () => {
