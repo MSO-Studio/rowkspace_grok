@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MSO Studio｜X広報ルーティン</title>
+<style>
+  :root{
+    --bg:#16181d; --panel:#1f2229; --panel2:#272b34; --line:#363b47;
+    --text:#eef2f6; --muted:#a8b0bd; --accent:#4fb3ff; --accent2:#2d8fd8;
+    --danger:#e07a6a; --ok:#7dcaa0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--text)}
+  body{
+    min-height:100dvh;
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+    font-size:15px;line-height:1.6;
+  }
+  button,input,select,textarea{font:inherit}
+  button,.btn,a.btn{
+    min-height:44px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);padding:8px 14px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;
+  }
+  button:hover,.btn:hover{border-color:var(--accent)}
+  button.primary,.btn.primary,button.chip.on,button.nav.on,button.tab.on,button.status.on{
+    background:var(--accent);color:#082033;border-color:var(--accent);font-weight:700;
+  }
+  button.danger{color:var(--danger)}
+  #xpr-root{min-height:100dvh}
+  #xpr-root[hidden]{display:none !important}
+  .shell{min-height:100dvh;display:grid;grid-template-columns:1fr}
+  .side{display:none}
+  .main{padding:14px 14px 88px;width:min(920px,100%);margin:0 auto}
+  .top,.head,.actions,.card-top,.inline{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  h1,h2,h3{margin:4px 0;line-height:1.3}
+  h1{font-size:22px}
+  .eyebrow{margin:0;color:var(--accent);font-weight:700;letter-spacing:.04em}
+  .muted,.meta,.query{color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stack,.list,.filters{display:grid;gap:10px}
+  .card p,.memo{margin:6px 0;overflow-wrap:anywhere}
+  .memo{background:var(--panel2);border-radius:10px;padding:8px 10px}
+  .chips,.status-row,.history{display:flex;flex-wrap:wrap;gap:8px}
+  .chip,.status{min-height:40px;border-radius:999px;padding-inline:12px}
+  .chip.static{cursor:default}
+  .pill{border-radius:999px;padding:2px 8px;background:var(--panel2);font-size:12px}
+  .field{display:grid;gap:6px}
+  .field span{font-weight:700}
+  input,select,textarea{
+    width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px;
+    background:var(--bg);color:var(--text);padding:10px 12px;
+  }
+  textarea{resize:vertical;min-height:7rem}
+  .counter{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+  .counter.over{color:var(--danger)}
+  .banner,.empty{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--panel2)}
+  .banner.error{color:var(--danger)}
+  .banner.ok{color:var(--ok)}
+  .bottom{
+    position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);
+    gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(31,34,41,.94);border-top:1px solid var(--line);
+  }
+  .tab{min-height:48px;padding-inline:4px}
+  .modal-back{
+    position:fixed;inset:0;background:rgba(8,10,14,.62);display:grid;place-items:end center;
+    padding:12px;z-index:20;
+  }
+  .modal{width:min(640px,100%);max-height:min(88dvh,820px);overflow:auto}
+  .filebtn{position:relative;overflow:hidden}
+  .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .progress{height:12px;border-radius:999px;background:var(--panel2);overflow:hidden;margin:10px 0}
+  .progress > span{display:block;height:100%;background:var(--accent)}
+  .streak{min-width:92px;text-align:center}
+  .streak strong{display:block;font-size:26px}
+  .check{display:grid;gap:10px}
+  .check label{display:flex;gap:10px;align-items:center;min-height:44px}
+  .check input[type="checkbox"]{width:24px;height:24px;flex:0 0 auto}
+  .check.done span{text-decoration:line-through;color:var(--muted)}
+  .inline input{flex:1 1 220px}
+  .history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .query{overflow-wrap:anywhere}
+  @media (min-width:768px){
+    .shell{grid-template-columns:280px 1fr}
+    .side{
+      display:flex;flex-direction:column;gap:16px;padding:20px 16px;
+      border-right:1px solid var(--line);background:var(--panel);min-height:100dvh;position:sticky;top:0;
+    }
+    .side nav{display:grid;gap:8px}
+    .nav{justify-content:flex-start;text-align:left}
+    .top,.bottom{display:none}
+    .main{padding:24px;margin:0;width:100%}
+    .modal-back{place-items:center}
+    .history{grid-template-columns:repeat(7,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body>
+<div id="xpr-root">
+  <div class="shell">
+    <aside class="side">
+      <div>
+        <p class="eyebrow">MSO Studio</p>
+        <h1>X広報ルーティン</h1>
+        <p class="muted" id="sideMeta">この端末に保存します</p>
+      </div>
+      <nav id="sideNav" aria-label="メインメニュー"></nav>
+      <div class="stack">
+        <button type="button" class="primary" id="exportBtn">データを書き出し (JSON)</button>
+        <label class="btn filebtn">データを読み込み<input type="file" id="importFile" accept="application/json,.json"></label>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <div>
+          <p class="eyebrow">MSO Studio</p>
+          <h1>X広報ルーティン</h1>
+          <p class="muted" id="topMeta">この端末に保存します</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="exportBtnMobile">書き出し</button>
+          <label class="btn filebtn">読み込み<input type="file" id="importFileMobile" accept="application/json,.json"></label>
+        </div>
+      </header>
+      <p class="banner" id="banner" hidden></p>
+      <div id="view"></div>
+    </div>
+  </div>
+  <nav class="bottom" id="bottomNav" aria-label="メインメニュー"></nav>
+  <div id="modalHost"></div>
+</div>
+<script>
+(function () {
+  const STORAGE_KEY = "mso-x-pr-routine-v1";
+  const CATEGORIES = ["依頼・困りごと", "同業・参考ポスト", "界隈トレンド"];
+  const STATUSES = ["未対応", "対応済み", "保留", "見送り"];
+  const TABS = [
+    { id: "leads", label: "今日のX巡回ボード", short: "巡回" },
+    { id: "compose", label: "投稿テンプレート", short: "投稿" },
+    { id: "search", label: "X検索ショートカット", short: "検索" },
+    { id: "routine", label: "毎日の広報ルーティン", short: "日課" }
+  ];
+  const HASHTAG_GROUPS = [
+    { label: "声優・音声編集系", tags: ["#宅録声優","#同人声優","#ネット声優","#ボイスコ","#音声編集依頼","#音声編集","#声のお仕事","#ゲーム制作"] },
+    { label: "BGM・DTM系", tags: ["#DTM","#ゲーム音楽","#作曲","#BGM制作","#お仕事募集中"] }
+  ];
+  const SEED = {
+    leads: [
+      { authorHandle:"@SpaceDoughnuts5", xUrl:"https://x.com/SpaceDoughnuts5", category:"同業・参考ポスト", summary:"「【依頼の流れ】音声編集の依頼って、何を渡せばいいの？という方へ」（#音声編集依頼 #DLsite / 1,181インプ・13いいね・7保存）", actionMemo:"依頼の流れを図解・箇条書きで出すと保存されやすい好例。ボイス切り出し版の依頼フロー投稿の参考に。", tags:["#音声編集依頼","#DLsite"], date:"2026-12-25", status:"未対応" },
+      { authorHandle:"@UtilityNook_dev", xUrl:"https://x.com/UtilityNook_dev", category:"界隈トレンド", summary:"#宅録声優 #ゲーム制作 #音声編集 向けに連番抜け・ファイル名不備・不要な無音チェックツールを公開", actionMemo:"納品・ファイル整理の悩みがリアルにある裏付け。MSO-Studioの台本照合・連番リネーム・フォルダ分けの強みと相性抜群。", tags:["#宅録声優","#ゲーム制作","#音声編集"], date:"2026-12-25", status:"未対応" },
+      { authorHandle:"@aoirosizuku", xUrl:"https://x.com/aoirosizuku", category:"界隈トレンド", summary:"宅録声優・声優向けに音声編集込みの有償販売サポートについてアンケート投稿", actionMemo:"音声編集の外注・サポート需要を探る動きあり。", tags:["#宅録声優"], date:"2026-12-25", status:"未対応" },
+      { authorHandle:"@le_le_le0", xUrl:"https://x.com/le_le_le0", category:"依頼・困りごと", summary:"音声販売にあたって音声編集を依頼したポスト", actionMemo:"実際に音声編集を発注している制作者層の動き。", tags:["#音声編集"], date:"2026-12-25", status:"未対応" },
+      { authorHandle:"@MSOStudio", xUrl:"https://x.com/MSOStudio/status/2131705609359929548", category:"同業・参考ポスト", summary:"自身の固定ポスト（ホームページ公開＋ボイス切り出し・ファイリング受付開始 / 250インプ・12いいね）", actionMemo:"今後は #宅録声優 #同人声優 #ネット声優 #音声編集依頼 向けの個別紹介ポストも追加したい。", tags:["#宅録声優","#同人声優","#ネット声優","#音声編集依頼"], date:"2026-12-25", status:"未対応" }
+    ],
+    templates: [
+      { title:"①ボイス切り出し「依頼の流れ」解説", body:"【ボイス切り出しの依頼の流れ】\n①台本と音源を共有\n②切り出し\n③台本照合・リネーム・フォルダ分け\n④納品\n\n詳細 → https://mso.yggdrasill-studio.com/\n#宅録声優 #音声編集依頼" },
+      { title:"②宅録声優向け・作業時短＆台本照合アピール", body:"宅録のあと、切り出しやファイル整理で時間が溶けていませんか？\n\nMSO Studioがボイス切り出し＋ファイリングをお受けします。\nhttps://mso.yggdrasill-studio.com/\n\n#宅録声優 #音声編集" },
+      { title:"③今月の受付状況アナウンス", body:"【今月の受付状況】\nボイス切り出し＋ファイリング、BGM・効果音制作のご依頼を受け付けています。\n\n空き枠や納期のご相談は、サイトからお気軽にどうぞ。\nhttps://mso.yggdrasill-studio.com/\n\n#お仕事募集中 #音声編集依頼 #BGM制作" },
+      { title:"④BGM・効果音サンプル紹介", body:"BGM・効果音の制作サンプルをご紹介します。\n\nゲーム・同人作品・ボイス作品向けに、雰囲気に合わせた音づくりをしています。\nご依頼・ご相談はこちら → https://mso.yggdrasill-studio.com/\n\n#BGM制作 #ゲーム音楽 #DTM" },
+      { title:"⑤制作環境・品質アピール", body:"台本照合、連番リネーム、フォルダ分けまで一貫対応。\nノイズや不要な無音も確認して納品します。\nhttps://mso.yggdrasill-studio.com/\n\n#音声編集 #宅録声優" }
+    ],
+    searches: [
+      { title:"ボイス切り出し・編集の困りごと", query:"(ボイスカット OR ボイス切り出し OR 音声編集 OR リネーム) (大変 OR 依頼 OR 探して OR 募集中) -PR -OFF -発売 -体験版" },
+      { title:"宅録・ネット声優さんの最新ポスト", query:"(#宅録声優 OR #ネット声優 OR #同人声優) (収録 OR 納品 OR 音声編集 OR 依頼) -PR -OFF -DLsite -FANZA" },
+      { title:"#音声編集依頼 の最新動向", query:"#音声編集依頼 -PR -OFF" },
+      { title:"BGM・効果音・音声編集の制作依頼", query:"(BGM制作 OR 効果音 OR 音声編集) (依頼 OR 募集) -PR -OFF" }
+    ],
+    checklist: [
+      "スパム除外検索で最新ポストを5分チェック",
+      "気になる声優さん・制作者にいいね／リプ",
+      "テンプレートから1本ポスト投稿",
+      "巡回ボードのステータス更新"
+    ]
+  };
+
+  const ui = {
+    tab: "leads",
+    category: "すべて",
+    status: "すべて",
+    selectedTemplateId: "",
+    draft: "",
+    banner: "",
+    bannerKind: ""
+  };
+
+  let state = loadState();
+
+  function uid() {
+    if (crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+  }
+
+  function jstToday() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+
+  function addDays(iso, days) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+  }
+
+  function formatJstLabel(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const weekday = new Intl.DateTimeFormat("ja-JP", { timeZone: "UTC", weekday: "short" }).format(new Date(Date.UTC(y, m - 1, d)));
+    return m + "/" + d + "（" + weekday + "）";
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function (ch) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+    });
+  }
+
+  function seededState() {
+    return {
+      version: 1,
+      leads: SEED.leads.map(function (lead) { return Object.assign({ id: uid() }, lead); }),
+      templates: SEED.templates.map(function (item, index) { return { id: uid(), title: item.title, body: item.body, sortOrder: index }; }),
+      searches: SEED.searches.map(function (item, index) { return { id: uid(), title: item.title, query: item.query, sortOrder: index }; }),
+      checklistItems: SEED.checklist.map(function (title, index) { return { id: uid(), title: title, sortOrder: index }; }),
+      completions: {}
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const fresh = seededState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+        return fresh;
+      }
+      return normalizeState(JSON.parse(raw));
+    } catch (err) {
+      return seededState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function normalizeState(raw) {
+    const base = seededState();
+    if (!raw || typeof raw !== "object") return base;
+    return {
+      version: 1,
+      leads: Array.isArray(raw.leads) ? raw.leads.map(normalizeLead).filter(Boolean) : base.leads,
+      templates: Array.isArray(raw.templates) ? raw.templates.map(normalizeTemplate).filter(Boolean) : base.templates,
+      searches: Array.isArray(raw.searches) ? raw.searches.map(normalizeSearch).filter(Boolean) : base.searches,
+      checklistItems: Array.isArray(raw.checklistItems) ? raw.checklistItems.map(normalizeItem).filter(Boolean) : base.checklistItems,
+      completions: raw.completions && typeof raw.completions === "object" ? raw.completions : {}
+    };
+  }
+
+  function normalizeLead(item) {
+    if (!item || typeof item !== "object") return null;
+    const category = CATEGORIES.indexOf(item.category) >= 0 ? item.category : "界隈トレンド";
+    const status = STATUSES.indexOf(item.status) >= 0 ? item.status : "未対応";
+    return {
+      id: String(item.id || uid()),
+      authorHandle: String(item.authorHandle || item.handle || ""),
+      xUrl: String(item.xUrl || item.url || ""),
+      category: category,
+      summary: String(item.summary || ""),
+      actionMemo: String(item.actionMemo || item.memo || ""),
+      tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+      date: String(item.date || jstToday()),
+      status: status
+    };
+  }
+
+  function normalizeTemplate(item, index) {
+    if (!item || typeof item !== "object") return null;
+    return { id: String(item.id || uid()), title: String(item.title || "無題"), body: String(item.body || ""), sortOrder: Number(item.sortOrder || index || 0) };
+  }
+
+  function normalizeSearch(item, index) {
+    if (!item || typeof item !== "object") return null;
+    return { id: String(item.id || uid()), title: String(item.title || "検索"), query: String(item.query || ""), sortOrder: Number(item.sortOrder || index || 0) };
+  }
+
+  function normalizeItem(item, index) {
+    if (!item || typeof item !== "object") return null;
+    return { id: String(item.id || uid()), title: String(item.title || "項目"), sortOrder: Number(item.sortOrder || index || 0) };
+  }
+
+  function graphemeLength(text) { return Array.from(text).length; }
+
+  function xWeightedLength(text) {
+    const urlRe = /https?:\/\/[^\s]+/gi;
+    let length = 0;
+    const urls = text.match(urlRe) || [];
+    let rest = text;
+    urls.forEach(function (url) { rest = rest.replace(url, ""); length += 23; });
+    Array.from(rest).forEach(function (ch) {
+      const code = ch.codePointAt(0) || 0;
+      const light = (code >= 0 && code <= 4351) || (code >= 8192 && code <= 8205) || (code >= 8208 && code <= 8223) || (code >= 8242 && code <= 8247);
+      length += light ? 1 : 2;
+    });
+    return length;
+  }
+
+  function hasHashtag(text, tag) {
+    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("(?:^|\\s)" + escaped + "(?=\\s|$)").test(text);
+  }
+
+  function toggleHashtag(text, tag) {
+    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp("(?:^|\\s)" + escaped + "(?=\\s|$)", "g");
+    if (pattern.test(text)) {
+      return text.replace(pattern, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+    }
+    const trimmed = text.replace(/\s+$/, "");
+    return trimmed === "" ? tag : trimmed + " " + tag;
+  }
+
+  function xSearchUrl(query) { return "https://x.com/search?q=" + encodeURIComponent(query) + "&f=live"; }
+  function xIntentUrl(text) { return "https://x.com/intent/post?text=" + encodeURIComponent(text); }
+
+  function completionsFor(date) {
+    return state.completions[date] && typeof state.completions[date] === "object" ? state.completions[date] : {};
+  }
+
+  function dayComplete(date) {
+    if (!state.checklistItems.length) return false;
+    const done = completionsFor(date);
+    return state.checklistItems.every(function (item) { return !!done[item.id]; });
+  }
+
+  function streakCount() {
+    const today = jstToday();
+    let cursor = dayComplete(today) ? today : addDays(today, -1);
+    let streak = 0;
+    while (dayComplete(cursor) && streak < 366) {
+      streak += 1;
+      cursor = addDays(cursor, -1);
+    }
+    return streak;
+  }
+
+  function historyDays() {
+    const today = jstToday();
+    return Array.from({ length: 7 }, function (_, index) {
+      const date = addDays(today, index - 6);
+      const done = completionsFor(date);
+      return {
+        date: date,
+        completed: state.checklistItems.filter(function (item) { return !!done[item.id]; }).length,
+        total: state.checklistItems.length
+      };
+    });
+  }
+
+  function setBanner(message, kind) {
+    ui.banner = message || "";
+    ui.bannerKind = kind || "";
+    const el = document.getElementById("banner");
+    if (!message) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false;
+    el.className = "banner" + (kind ? " " + kind : "");
+    el.textContent = message;
+  }
+
+  function renderNav() {
+    const side = document.getElementById("sideNav");
+    const bottom = document.getElementById("bottomNav");
+    side.innerHTML = TABS.map(function (tab) {
+      return '<button type="button" class="nav' + (ui.tab === tab.id ? " on" : "") + '" data-tab="' + tab.id + '">' + escapeHtml(tab.label) + "</button>";
+    }).join("");
+    bottom.innerHTML = TABS.map(function (tab) {
+      return '<button type="button" class="tab' + (ui.tab === tab.id ? " on" : "") + '" data-tab="' + tab.id + '">' + escapeHtml(tab.short) + "</button>";
+    }).join("");
+    const meta = formatJstLabel(jstToday()) + " ／ この端末に保存";
+    document.getElementById("sideMeta").textContent = meta;
+    document.getElementById("topMeta").textContent = meta;
+  }
+
+  function render() {
+    renderNav();
+    const view = document.getElementById("view");
+    if (ui.tab === "leads") view.innerHTML = renderLeads();
+    else if (ui.tab === "compose") view.innerHTML = renderCompose();
+    else if (ui.tab === "search") view.innerHTML = renderSearch();
+    else view.innerHTML = renderRoutine();
+  }
+
+  function renderLeads() {
+    const filtered = state.leads.filter(function (lead) {
+      return (ui.category === "すべて" || lead.category === ui.category) && (ui.status === "すべて" || lead.status === ui.status);
+    });
+    return (
+      '<section class="card stack">' +
+        '<div class="head"><div><h2>今日のX巡回ボード</h2><p class="muted">見つけたポストを残し、対応状況をその場で更新します。</p></div>' +
+        '<div class="actions"><button type="button" class="primary" data-action="lead-add">追加</button></div></div>' +
+        '<div class="filters"><div><p class="muted">カテゴリ</p><div class="chips">' +
+          ["すべて"].concat(CATEGORIES).map(function (item) {
+            return '<button type="button" class="chip' + (ui.category === item ? " on" : "") + '" data-filter-category="' + escapeHtml(item) + '">' + escapeHtml(item) + "</button>";
+          }).join("") +
+        '</div></div><div><p class="muted">ステータス</p><div class="chips">' +
+          ["すべて"].concat(STATUSES).map(function (item) {
+            return '<button type="button" class="chip' + (ui.status === item ? " on" : "") + '" data-filter-status="' + escapeHtml(item) + '">' + escapeHtml(item) + "</button>";
+          }).join("") +
+        "</div></div></div>" +
+        (filtered.length ? '<div class="list">' + filtered.map(renderLeadCard).join("") + "</div>" : '<p class="empty">条件に合うポストはまだありません。</p>') +
+      "</section>"
+    );
+  }
+
+  function renderLeadCard(lead) {
+    return (
+      '<article class="card">' +
+        '<div class="card-top"><strong>' + escapeHtml(lead.authorHandle) + '</strong><span class="pill">' + escapeHtml(lead.status) + "</span></div>" +
+        '<p class="meta">' + escapeHtml(lead.category) + " ／ " + escapeHtml(lead.date) + "</p>" +
+        "<p>" + escapeHtml(lead.summary) + "</p>" +
+        (lead.actionMemo ? '<p class="memo">メモ: ' + escapeHtml(lead.actionMemo) + "</p>" : "") +
+        (lead.tags.length ? '<div class="chips">' + lead.tags.map(function (tag) { return '<span class="chip static">' + escapeHtml(tag) + "</span>"; }).join("") + "</div>" : "") +
+        '<div class="status-row">' + STATUSES.map(function (status) {
+          return '<button type="button" class="status' + (lead.status === status ? " on" : "") + '" data-lead-status="' + escapeHtml(lead.id) + '" data-status="' + escapeHtml(status) + '">' + escapeHtml(status) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="actions">' +
+          '<a class="btn primary" href="' + escapeHtml(lead.xUrl) + '" target="_blank" rel="noopener noreferrer">Xで開く</a>' +
+          '<button type="button" data-lead-edit="' + escapeHtml(lead.id) + '">編集</button>' +
+          '<button type="button" class="danger" data-lead-delete="' + escapeHtml(lead.id) + '">削除</button>' +
+        "</div>" +
+      "</article>"
+    );
+  }
+
+  function currentTemplate() {
+    return state.templates.find(function (item) { return item.id === ui.selectedTemplateId; }) || state.templates[0] || null;
+  }
+
+  function renderCompose() {
+    const selected = currentTemplate();
+    if (selected && ui.selectedTemplateId !== selected.id) {
+      ui.selectedTemplateId = selected.id;
+      if (!ui.draft) ui.draft = selected.body;
+    }
+    const jp = graphemeLength(ui.draft);
+    const weighted = xWeightedLength(ui.draft);
+    const over = weighted > 280 || jp > 140;
+    return (
+      '<section class="card stack">' +
+        '<div class="head"><div><h2>投稿テンプレート＆ハッシュタグ</h2><p class="muted">文面を整えてコピーし、Xの投稿画面で最終確認してから手動投稿します。</p></div>' +
+        '<button type="button" class="primary" data-action="template-add">テンプレ追加</button></div>' +
+        '<div class="stack">' + state.templates.map(function (item) {
+          return '<button type="button" class="' + (selected && selected.id === item.id ? "primary" : "") + '" data-template-select="' + escapeHtml(item.id) + '">' + escapeHtml(item.title) + "</button>";
+        }).join("") + "</div>" +
+        (selected ? '<div class="actions"><button type="button" data-action="template-edit">このテンプレを編集</button><button type="button" class="danger" data-action="template-delete">削除</button></div>' : '<p class="empty">テンプレートがありません。追加してください。</p>') +
+        '<label class="field"><span>投稿文</span><textarea id="draftBox" rows="10">' + escapeHtml(ui.draft) + "</textarea></label>" +
+        '<div class="counter' + (over ? " over" : "") + '"><span>日本語 ' + jp + ' / 140</span><span>X換算 ' + weighted + " / 280</span></div>" +
+        HASHTAG_GROUPS.map(function (group) {
+          return '<div class="stack"><p class="muted">' + escapeHtml(group.label) + '</p><div class="chips">' +
+            group.tags.map(function (tag) {
+              return '<button type="button" class="chip' + (hasHashtag(ui.draft, tag) ? " on" : "") + '" data-hashtag="' + escapeHtml(tag) + '">' + escapeHtml(tag) + "</button>";
+            }).join("") + "</div></div>";
+        }).join("") +
+        '<div class="actions"><button type="button" class="primary" data-action="copy-draft">コピー</button>' +
+        '<a class="btn primary" href="' + escapeHtml(xIntentUrl(ui.draft)) + '" target="_blank" rel="noopener noreferrer">Xで投稿画面を開く</a></div>' +
+      "</section>"
+    );
+  }
+
+  function renderSearch() {
+    return (
+      '<section class="card stack">' +
+        '<div class="head"><div><h2>スパム除外済み X検索</h2><p class="muted">販売告知やアフィリエイト寄りの投稿を外した検索を、最新順で開きます。</p></div>' +
+        '<button type="button" class="primary" data-action="search-add">検索を追加</button></div>' +
+        '<div class="list">' + state.searches.map(function (item) {
+          return '<article class="card"><h3>' + escapeHtml(item.title) + '</h3><p class="query">' + escapeHtml(item.query) + "</p>" +
+            '<div class="actions"><a class="btn primary" href="' + escapeHtml(xSearchUrl(item.query)) + '" target="_blank" rel="noopener noreferrer">最新ポストを開く</a>' +
+            '<button type="button" data-search-edit="' + escapeHtml(item.id) + '">編集</button>' +
+            '<button type="button" class="danger" data-search-delete="' + escapeHtml(item.id) + '">削除</button></div></article>';
+        }).join("") + "</div>" +
+      "</section>"
+    );
+  }
+
+  function renderRoutine() {
+    const today = jstToday();
+    const done = completionsFor(today);
+    const total = state.checklistItems.length;
+    const completed = state.checklistItems.filter(function (item) { return !!done[item.id]; }).length;
+    const percent = total ? Math.round((completed / total) * 100) : 0;
+    return (
+      '<section class="card stack">' +
+        '<div class="head"><div><h2>毎日の広報ルーティン</h2><p class="muted">日本時間の日付ごとに記録します。連続達成日数もここに残ります。</p></div>' +
+        '<div class="card streak"><strong>' + streakCount() + "</strong><span>日連続</span></div></div>" +
+        "<div>今日の進捗 " + completed + " / " + total + '<div class="progress"><span style="width:' + percent + '%"></span></div></div>' +
+        '<div class="stack">' + state.checklistItems.map(function (item) {
+          const checked = !!done[item.id];
+          return '<div class="card check' + (checked ? " done" : "") + '"><label><input type="checkbox" data-check="' + escapeHtml(item.id) + '"' + (checked ? " checked" : "") + "><span>" + escapeHtml(item.title) + "</span></label>" +
+            '<div class="actions"><button type="button" data-item-edit="' + escapeHtml(item.id) + '">編集</button><button type="button" class="danger" data-item-delete="' + escapeHtml(item.id) + '">削除</button></div></div>';
+        }).join("") + "</div>" +
+        '<form class="inline" id="itemForm"><input name="title" placeholder="新しい日課を追加" required><button type="submit" class="primary">追加</button></form>' +
+        "<h3>直近7日の履歴</h3><div class=\"history\">" + historyDays().map(function (day) {
+          return '<div class="card"><strong>' + escapeHtml(formatJstLabel(day.date)) + "</strong><div>" + day.completed + " / " + day.total + "</div></div>";
+        }).join("") + "</div>" +
+      "</section>"
+    );
+  }
+
+  function openModal(title, bodyHtml) {
+    document.getElementById("modalHost").innerHTML =
+      '<div class="modal-back" data-close-modal="1"><div class="card modal" role="dialog" aria-modal="true">' +
+      '<div class="head"><h3>' + escapeHtml(title) + '</h3><button type="button" data-close-modal="1">閉じる</button></div>' +
+      bodyHtml + "</div></div>";
+  }
+
+  function closeModal() { document.getElementById("modalHost").innerHTML = ""; }
+
+  function leadFormHtml(lead) {
+    const data = lead || { authorHandle: "", xUrl: "", category: "依頼・困りごと", summary: "", actionMemo: "", tags: [], date: jstToday(), status: "未対応" };
+    return (
+      '<form class="stack" id="leadForm">' +
+        field("アカウント名", '<input name="authorHandle" required value="' + escapeHtml(data.authorHandle) + '">') +
+        field("XのURL", '<input name="xUrl" required value="' + escapeHtml(data.xUrl) + '">') +
+        field("カテゴリ", "<select name=\"category\">" + CATEGORIES.map(function (item) { return "<option" + (data.category === item ? " selected" : "") + ">" + item + "</option>"; }).join("") + "</select>") +
+        field("要約", '<textarea name="summary" required rows="3">' + escapeHtml(data.summary) + "</textarea>") +
+        field("対応メモ", '<textarea name="actionMemo" rows="3">' + escapeHtml(data.actionMemo) + "</textarea>") +
+        field("タグ（空白区切り）", '<input name="tags" value="' + escapeHtml((data.tags || []).join(" ")) + '">') +
+        field("日付", '<input type="date" name="date" required value="' + escapeHtml(data.date) + '">') +
+        field("ステータス", "<select name=\"status\">" + STATUSES.map(function (item) { return "<option" + (data.status === item ? " selected" : "") + ">" + item + "</option>"; }).join("") + "</select>") +
+        '<button type="submit" class="primary">保存</button>' +
+      "</form>"
+    );
+  }
+
+  function field(label, control) { return '<label class="field"><span>' + label + "</span>" + control + "</label>"; }
+
+  function readLeadForm(form) {
+    const data = new FormData(form);
+    const authorHandle = String(data.get("authorHandle") || "").trim();
+    const xUrl = String(data.get("xUrl") || "").trim();
+    const summary = String(data.get("summary") || "").trim();
+    if (!/^@?[A-Za-z0-9_]{1,50}$/.test(authorHandle)) throw new Error("アカウント名は英数字とアンダースコアで入力してください。");
+    let parsed;
+    try { parsed = new URL(xUrl); } catch (err) { throw new Error("XのURLの形式が正しくありません。"); }
+    if (parsed.protocol !== "https:" || !/(^|\.)((x|twitter)\.com)$/.test(parsed.hostname)) throw new Error("XのURLは https://x.com/ から始まるリンクにしてください。");
+    if (!summary) throw new Error("要約を入力してください。");
+    return {
+      authorHandle: authorHandle.charAt(0) === "@" ? authorHandle : "@" + authorHandle,
+      xUrl: parsed.toString(),
+      category: String(data.get("category")),
+      summary: summary,
+      actionMemo: String(data.get("actionMemo") || "").trim(),
+      tags: String(data.get("tags") || "").split(/[\s、,]+/).map(function (tag) { return tag.trim(); }).filter(Boolean),
+      date: String(data.get("date") || jstToday()),
+      status: String(data.get("status") || "未対応")
+    };
+  }
+
+  async function downloadJson(filename, text) {
+    const downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if (downloads && typeof downloads.save === "function") {
+      await downloads.save({ filename: filename, content: text, mimeType: "application/json" });
+      return;
+    }
+    if (downloads && typeof downloads.download === "function") {
+      await downloads.download({ filename: filename, content: text, mimeType: "application/json" });
+      return;
+    }
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function exportData() {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      leads: state.leads,
+      templates: state.templates,
+      searches: state.searches,
+      checklistItems: state.checklistItems,
+      completions: state.completions
+    };
+    await downloadJson("mso-x-pr-routine.json", JSON.stringify(payload, null, 2));
+    setBanner("JSONを書き出しました。", "ok");
+  }
+
+  function importData(text) {
+    const parsed = JSON.parse(text);
+    if (Array.isArray(parsed) || (parsed && Array.isArray(parsed.leads) && !parsed.templates && !parsed.searches && !parsed.checklistItems)) {
+      const leads = (Array.isArray(parsed) ? parsed : parsed.leads).map(normalizeLead).filter(Boolean);
+      const existing = {};
+      state.leads.forEach(function (lead) { existing[lead.xUrl] = true; });
+      leads.forEach(function (lead) {
+        if (!existing[lead.xUrl]) {
+          state.leads.unshift(lead);
+          existing[lead.xUrl] = true;
+        }
+      });
+    } else {
+      state = normalizeState(parsed);
+    }
+    saveState();
+    ui.selectedTemplateId = state.templates[0] ? state.templates[0].id : "";
+    ui.draft = state.templates[0] ? state.templates[0].body : "";
+    render();
+    setBanner("データを読み込みました。", "ok");
+  }
+
+  function bindImport(input) {
+    input.addEventListener("change", async function () {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      try { importData(await file.text()); }
+      catch (err) { setBanner(err && err.message ? err.message : "JSONの読み込みに失敗しました。", "error"); }
+    });
+  }
+
+  document.getElementById("exportBtn").addEventListener("click", function () { exportData().catch(function (err) { setBanner(err.message || "書き出しに失敗しました。", "error"); }); });
+  document.getElementById("exportBtnMobile").addEventListener("click", function () { exportData().catch(function (err) { setBanner(err.message || "書き出しに失敗しました。", "error"); }); });
+  bindImport(document.getElementById("importFile"));
+  bindImport(document.getElementById("importFileMobile"));
+
+  document.getElementById("xpr-root").addEventListener("click", function (event) {
+    const target = event.target.closest("button, a, [data-close-modal]");
+    if (!target) return;
+    if (target.dataset.tab) { ui.tab = target.dataset.tab; setBanner(""); render(); return; }
+    if (target.dataset.filterCategory) { ui.category = target.dataset.filterCategory; render(); return; }
+    if (target.dataset.filterStatus) { ui.status = target.dataset.filterStatus; render(); return; }
+    if (target.dataset.leadStatus) {
+      const lead = state.leads.find(function (item) { return item.id === target.dataset.leadStatus; });
+      if (lead) { lead.status = target.dataset.status; saveState(); render(); setBanner(lead.status + "に更新しました。", "ok"); }
+      return;
+    }
+    if (target.dataset.action === "lead-add") { ui.editingLeadId = ""; openModal("ポストを追加", leadFormHtml(null)); return; }
+    if (target.dataset.leadEdit) {
+      const lead = state.leads.find(function (item) { return item.id === target.dataset.leadEdit; });
+      if (lead) { ui.editingLeadId = lead.id; openModal("ポストを編集", leadFormHtml(lead)); }
+      return;
+    }
+    if (target.dataset.leadDelete) {
+      if (confirm("このポストをボードから削除しますか？")) {
+        state.leads = state.leads.filter(function (item) { return item.id !== target.dataset.leadDelete; });
+        saveState(); render();
+      }
+      return;
+    }
+    if (target.dataset.templateSelect) {
+      const template = state.templates.find(function (item) { return item.id === target.dataset.templateSelect; });
+      if (template) { ui.selectedTemplateId = template.id; ui.draft = template.body; render(); }
+      return;
+    }
+    if (target.dataset.hashtag) { ui.draft = toggleHashtag(ui.draft, target.dataset.hashtag); render(); return; }
+    if (target.dataset.action === "copy-draft") {
+      navigator.clipboard.writeText(ui.draft).then(function () { setBanner("投稿文をコピーしました。", "ok"); }).catch(function () { setBanner("コピーできませんでした。", "error"); });
+      return;
+    }
+    if (target.dataset.action === "template-add") {
+      ui.editingTemplateId = "";
+      openModal("テンプレートを追加", '<form class="stack" id="templateForm"><label class="field"><span>テンプレート名</span><input name="title" required></label><label class="field"><span>本文</span><textarea name="body" required rows="8"></textarea></label><button class="primary" type="submit">保存</button></form>');
+      return;
+    }
+    if (target.dataset.action === "template-edit") {
+      const template = currentTemplate();
+      if (!template) return;
+      ui.editingTemplateId = template.id;
+      openModal("テンプレートを編集", '<form class="stack" id="templateForm"><label class="field"><span>テンプレート名</span><input name="title" required value="' + escapeHtml(template.title) + '"></label><label class="field"><span>本文</span><textarea name="body" required rows="8">' + escapeHtml(template.body) + '</textarea></label><button class="primary" type="submit">保存</button></form>');
+      return;
+    }
+    if (target.dataset.action === "template-delete") {
+      const template = currentTemplate();
+      if (template && confirm("このテンプレートを削除しますか？")) {
+        state.templates = state.templates.filter(function (item) { return item.id !== template.id; });
+        saveState();
+        ui.selectedTemplateId = state.templates[0] ? state.templates[0].id : "";
+        ui.draft = state.templates[0] ? state.templates[0].body : "";
+        render();
+      }
+      return;
+    }
+    if (target.dataset.action === "search-add") {
+      ui.editingSearchId = "";
+      openModal("検索を追加", '<form class="stack" id="searchForm"><label class="field"><span>検索名</span><input name="title" required></label><label class="field"><span>検索クエリ</span><textarea name="query" required rows="4"></textarea></label><button class="primary" type="submit">保存</button></form>');
+      return;
+    }
+    if (target.dataset.searchEdit) {
+      const item = state.searches.find(function (search) { return search.id === target.dataset.searchEdit; });
+      if (!item) return;
+      ui.editingSearchId = item.id;
+      openModal("検索を編集", '<form class="stack" id="searchForm"><label class="field"><span>検索名</span><input name="title" required value="' + escapeHtml(item.title) + '"></label><label class="field"><span>検索クエリ</span><textarea name="query" required rows="4">' + escapeHtml(item.query) + '</textarea></label><button class="primary" type="submit">保存</button></form>');
+      return;
+    }
+    if (target.dataset.searchDelete) {
+      if (confirm("この検索ショートカットを削除しますか？")) {
+        state.searches = state.searches.filter(function (item) { return item.id !== target.dataset.searchDelete; });
+        saveState(); render();
+      }
+      return;
+    }
+    if (target.dataset.itemEdit) {
+      const item = state.checklistItems.find(function (entry) { return entry.id === target.dataset.itemEdit; });
+      if (!item) return;
+      ui.editingItemId = item.id;
+      openModal("日課を編集", '<form class="stack" id="itemEditForm"><label class="field"><span>項目名</span><input name="title" required value="' + escapeHtml(item.title) + '"></label><button class="primary" type="submit">保存</button></form>');
+      return;
+    }
+    if (target.dataset.itemDelete) {
+      if (confirm("この項目を削除しますか？")) {
+        state.checklistItems = state.checklistItems.filter(function (item) { return item.id !== target.dataset.itemDelete; });
+        saveState(); render();
+      }
+      return;
+    }
+    if (target.dataset.closeModal) closeModal();
+  });
+
+  document.getElementById("xpr-root").addEventListener("input", function (event) {
+    if (event.target && event.target.id === "draftBox") {
+      ui.draft = event.target.value;
+      const jp = graphemeLength(ui.draft);
+      const weighted = xWeightedLength(ui.draft);
+      const counter = document.querySelector(".counter");
+      if (counter) {
+        counter.className = "counter" + ((weighted > 280 || jp > 140) ? " over" : "");
+        counter.innerHTML = "<span>日本語 " + jp + " / 140</span><span>X換算 " + weighted + " / 280</span>";
+      }
+      const intent = document.querySelector('a[href^="https://x.com/intent/post"]');
+      if (intent) intent.href = xIntentUrl(ui.draft);
+    }
+  });
+
+  document.getElementById("xpr-root").addEventListener("change", function (event) {
+    if (event.target && event.target.dataset && event.target.dataset.check) {
+      const today = jstToday();
+      const done = Object.assign({}, completionsFor(today));
+      done[event.target.dataset.check] = event.target.checked;
+      state.completions[today] = done;
+      saveState();
+      render();
+    }
+  });
+
+  document.getElementById("xpr-root").addEventListener("submit", function (event) {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      if (form.id === "leadForm") {
+        const payload = readLeadForm(form);
+        if (ui.editingLeadId) {
+          state.leads = state.leads.map(function (lead) { return lead.id === ui.editingLeadId ? Object.assign({}, lead, payload) : lead; });
+        } else {
+          state.leads.unshift(Object.assign({ id: uid() }, payload));
+        }
+        saveState(); closeModal(); render(); setBanner("保存しました。", "ok");
+      } else if (form.id === "templateForm") {
+        const data = new FormData(form);
+        const title = String(data.get("title") || "").trim();
+        const body = String(data.get("body") || "").trim();
+        if (!title || !body) throw new Error("テンプレート名と本文を入力してください。");
+        if (ui.editingTemplateId) {
+          state.templates = state.templates.map(function (item) { return item.id === ui.editingTemplateId ? Object.assign({}, item, { title: title, body: body }) : item; });
+          ui.draft = body;
+        } else {
+          const created = { id: uid(), title: title, body: body, sortOrder: state.templates.length };
+          state.templates.push(created);
+          ui.selectedTemplateId = created.id;
+          ui.draft = body;
+        }
+        saveState(); closeModal(); render();
+      } else if (form.id === "searchForm") {
+        const data = new FormData(form);
+        const title = String(data.get("title") || "").trim();
+        const query = String(data.get("query") || "").trim();
+        if (!title || !query) throw new Error("検索名とクエリを入力してください。");
+        if (ui.editingSearchId) {
+          state.searches = state.searches.map(function (item) { return item.id === ui.editingSearchId ? Object.assign({}, item, { title: title, query: query }) : item; });
+        } else {
+          state.searches.push({ id: uid(), title: title, query: query, sortOrder: state.searches.length });
+        }
+        saveState(); closeModal(); render();
+      } else if (form.id === "itemForm") {
+        const title = String(new FormData(form).get("title") || "").trim();
+        if (!title) throw new Error("項目名を入力してください。");
+        state.checklistItems.push({ id: uid(), title: title, sortOrder: state.checklistItems.length });
+        saveState(); render();
+      } else if (form.id === "itemEditForm") {
+        const title = String(new FormData(form).get("title") || "").trim();
+        if (!title) throw new Error("項目名を入力してください。");
+        state.checklistItems = state.checklistItems.map(function (item) { return item.id === ui.editingItemId ? Object.assign({}, item, { title: title }) : item; });
+        saveState(); closeModal(); render();
+      }
+    } catch (err) {
+      setBanner(err.message || "保存に失敗しました。", "error");
+    }
+  });
+
+  window.XPrRoutine = {
+    show: function () {
+      document.getElementById("xpr-root").hidden = false;
+      state = loadState();
+      render();
+    },
+    hide: function () {
+      document.getElementById("xpr-root").hidden = true;
+    }
+  };
+
+  if (state.templates[0]) {
+    ui.selectedTemplateId = state.templates[0].id;
+    ui.draft = state.templates[0].body;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
