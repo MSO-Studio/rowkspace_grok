@@ -49,9 +49,14 @@
     const collected = new Map();
     collectInto(collected);
 
+    let emptyStreak = 0;
     for (let i = 0; i < scrollCount; i++) {
-      await gentleScroll();
-      collectInto(collected);
+      const beforeCount = collected.size;
+      instantScroll();
+      await waitForNewContent(collected);
+      if (collected.size > beforeCount) emptyStreak = 0;
+      else emptyStreak += 1;
+      if (emptyStreak >= 2) break;
     }
 
     return {
@@ -113,12 +118,31 @@
     }
   }
 
-  async function gentleScroll() {
-    const distance = Math.max(480, Math.floor(window.innerHeight * 0.9));
-    window.scrollBy({ top: distance, behavior: "smooth" });
-    await sleep(1100);
-    window.scrollBy({ top: Math.floor(distance * 0.15), behavior: "smooth" });
-    await sleep(500);
+  function instantScroll() {
+    const distance = Math.max(900, Math.floor(window.innerHeight * 1.35));
+    window.scrollBy(0, distance);
+    const root = document.scrollingElement || document.documentElement;
+    if (root && root.scrollTop + window.innerHeight >= root.scrollHeight - 8) {
+      window.scrollTo(0, root.scrollHeight);
+    }
+  }
+
+  async function waitForNewContent(collected) {
+    const started = Date.now();
+    const startHeight = document.documentElement
+      ? document.documentElement.scrollHeight
+      : 0;
+    while (Date.now() - started < 2600) {
+      collectInto(collected);
+      const height = document.documentElement
+        ? document.documentElement.scrollHeight
+        : 0;
+      if (height > startHeight) {
+        collectInto(collected);
+      }
+      await sleep(250);
+    }
+    collectInto(collected);
   }
 
   function sleep(ms) {

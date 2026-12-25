@@ -115,7 +115,7 @@
           </label>
           <label>強調キーワード（カンマまたは改行区切り） <textarea id="edit-boost" rows="3"></textarea></label>
           <label>除外キーワード（カンマまたは改行区切り） <textarea id="edit-exclude" rows="3"></textarea></label>
-          <label>スクロール回数 <input type="number" id="edit-scroll" min="0" max="12" step="1" /></label>
+          <label>スクロール回数 <input type="number" id="edit-scroll" min="0" max="25" step="1" /></label>
           <div class="drawer-actions">
             <button type="submit" class="btn accent">保存</button>
             <button type="button" id="btn-delete-tab" class="btn danger">このタブを削除</button>
@@ -124,6 +124,12 @@
         </form>
       </div>
     </aside>
+
+    <div id="lightbox" class="lightbox hidden" aria-hidden="true">
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="閉じる">閉じる</button>
+      <img id="lightbox-image" alt="" referrerpolicy="no-referrer" />
+      <a id="lightbox-open-post" class="btn accent" href="#" target="_blank" rel="noopener noreferrer">Xで投稿を開く</a>
+    </div>
 
     <div id="toast" class="toast hidden" role="status"></div>
 

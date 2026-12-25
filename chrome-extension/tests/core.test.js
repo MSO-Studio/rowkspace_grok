@@ -82,6 +82,9 @@ function createMockArticle(snapshot) {
         return snapshot.hasMedia ? { ok: true } : null;
       }
       if (selector === '[data-testid="videoPlayer"]') return null;
+      if (selector === '[data-testid="videoComponent"]') return null;
+      if (selector === '[data-testid="Tweet-User-Avatar"] img') return null;
+      if (selector === 'img[src*="pbs.twimg.com/profile_images"]') return null;
       if (selector === "video") return null;
       return null;
     },
@@ -110,6 +113,8 @@ test("default tabs keep adult voice-acting sources searchable", () => {
   assert.ok(!/-FANZA/i.test(tabs[0].query));
   assert.deepStrictEqual(tabs[0].excludeKeywords, []);
   assert.ok(tabs[0].boostKeywords.includes("切り出し"));
+  assert.strictEqual(tabs[0].scrollCount, 8);
+  assert.strictEqual(tabs[1].scrollCount, 8);
   assert.strictEqual(tabs[1].name, "ソフトシンセセール情報");
   assert.ok(tabs[1].query.includes("from:kontaktina"));
   assert.strictEqual(tabs[1].searchMode, "live");

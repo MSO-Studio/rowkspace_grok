@@ -2,7 +2,7 @@
 importScripts("lib/core.js");
 
 const VIEWER_PATH = "viewer.html";
-const FETCH_TIMEOUT_MS = 55000;
+const FETCH_TIMEOUT_MS = 120000;
 const TAB_LOAD_TIMEOUT_MS = 30000;
 const CONTENT_READY_TIMEOUT_MS = 15000;
 

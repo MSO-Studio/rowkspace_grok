@@ -45,6 +45,10 @@
     exportBtn: document.getElementById("btn-export"),
     importFile: document.getElementById("import-file"),
     toast: document.getElementById("toast"),
+    lightbox: document.getElementById("lightbox"),
+    lightboxImage: document.getElementById("lightbox-image"),
+    lightboxClose: document.getElementById("lightbox-close"),
+    lightboxOpenPost: document.getElementById("lightbox-open-post"),
   };
 
   const state = core.emptyState();
@@ -101,6 +105,13 @@
     els.editDrawer.addEventListener("click", (event) => {
       if (event.target === els.editDrawer) closeEditDrawer();
     });
+    els.lightboxClose.addEventListener("click", closeLightbox);
+    els.lightbox.addEventListener("click", (event) => {
+      if (event.target === els.lightbox) closeLightbox();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeLightbox();
+    });
   }
 
   async function loadState() {
@@ -114,7 +125,7 @@
     const fallback = core.emptyState();
     state.tabs =
       Array.isArray(stored.tabs) && stored.tabs.length
-        ? stored.tabs.map((tab) => core.normalizeTab(tab))
+        ? core.migrateStoredTabs(stored.tabs)
         : fallback.tabs;
     state.activeTabId = state.tabs.some((tab) => tab.id === stored.activeTabId)
       ? stored.activeTabId
@@ -126,11 +137,10 @@
       stored.handledPostIds && typeof stored.handledPostIds === "object"
         ? stored.handledPostIds
         : {};
-    state.resultsByTab =
-      stored.resultsByTab && typeof stored.resultsByTab === "object"
-        ? stored.resultsByTab
-        : {};
+    state.resultsByTab = normalizeResultsByTab(stored.resultsByTab);
     if (!Array.isArray(stored.tabs) || !stored.tabs.length) {
+      await persist();
+    } else {
       await persist();
     }
   }
@@ -147,6 +157,18 @@
 
   function activeTab() {
     return core.findTab(state.tabs, state.activeTabId) || state.tabs[0];
+  }
+
+  function normalizeResultsByTab(resultsByTab) {
+    const src = resultsByTab && typeof resultsByTab === "object" ? resultsByTab : {};
+    const out = {};
+    for (const [tabId, bucket] of Object.entries(src)) {
+      const posts = bucket && Array.isArray(bucket.posts) ? bucket.posts : [];
+      out[tabId] = Object.assign({}, bucket, {
+        posts: posts.map((post) => core.normalizePost(post)),
+      });
+    }
+    return out;
   }
 
   function currentResults() {
@@ -241,6 +263,9 @@
 
     const head = document.createElement("div");
     head.className = "card-head";
+    const identity = document.createElement("div");
+    identity.className = "identity";
+    identity.appendChild(renderAvatar(post));
     const author = document.createElement("div");
     author.className = "author";
     author.innerHTML =
@@ -249,15 +274,18 @@
     author.querySelector(".handle").textContent = post.authorHandle;
     author.querySelector(".time").textContent =
       post.displayTime || formatLocalTime(post.timestamp);
+    identity.appendChild(author);
     const score = document.createElement("span");
     score.className = "score-pill";
     score.textContent = "スコア " + post.score;
-    head.appendChild(author);
+    head.appendChild(identity);
     head.appendChild(score);
 
     const text = document.createElement("p");
     text.className = "post-text";
     text.textContent = post.text || "(本文なし)";
+
+    const mediaBlock = renderMedia(post);
 
     const badges = document.createElement("div");
     badges.className = "badges post-meta";
@@ -304,10 +332,131 @@
 
     card.appendChild(head);
     card.appendChild(text);
+    if (mediaBlock) card.appendChild(mediaBlock);
     card.appendChild(badges);
     card.appendChild(metrics);
     card.appendChild(actions);
     return card;
+  }
+
+  function renderAvatar(post) {
+    const wrap = document.createElement("div");
+    wrap.className = "avatar";
+    const monogram = document.createElement("span");
+    monogram.className = "avatar-fallback";
+    monogram.textContent = monogramLetter(post);
+    wrap.appendChild(monogram);
+    if (post.avatarUrl) {
+      const img = document.createElement("img");
+      img.src = post.avatarUrl;
+      img.alt = "";
+      img.width = 40;
+      img.height = 40;
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => {
+        img.remove();
+        wrap.classList.add("is-fallback");
+      });
+      img.addEventListener("load", () => {
+        wrap.classList.add("has-image");
+      });
+      wrap.appendChild(img);
+    } else {
+      wrap.classList.add("is-fallback");
+    }
+    return wrap;
+  }
+
+  function monogramLetter(post) {
+    const source = String(post.authorName || post.authorHandle || "?").replace(/^@/, "");
+    return source.charAt(0).toUpperCase() || "?";
+  }
+
+  function renderMedia(post) {
+    const media = Array.isArray(post.media) ? post.media : [];
+    if (!media.length) return null;
+    const wrap = document.createElement("div");
+    wrap.className = "media-block";
+    const images = media.filter((item) => item.type === "image");
+    const videos = media.filter((item) => item.type === "video" || item.type === "gif");
+    if (images.length) {
+      const grid = document.createElement("div");
+      grid.className = "media-grid count-" + Math.min(images.length, 4);
+      for (const item of images.slice(0, 4)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "media-thumb";
+        const img = document.createElement("img");
+        img.src = item.url;
+        img.alt = item.alt || "添付画像";
+        img.referrerPolicy = "no-referrer";
+        button.appendChild(img);
+        button.addEventListener("click", () => openLightbox(item.url, post.url, item.alt));
+        grid.appendChild(button);
+      }
+      wrap.appendChild(grid);
+    }
+    for (const item of videos) {
+      wrap.appendChild(renderVideoItem(item, post.url));
+    }
+    return wrap;
+  }
+
+  function renderVideoItem(item, postUrl) {
+    const box = document.createElement("div");
+    box.className = "media-video";
+    const playable = core.playableVideoUrl(item.videoUrl);
+    if (playable) {
+      const video = document.createElement("video");
+      video.controls = true;
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.referrerPolicy = "no-referrer";
+      if (item.posterUrl) video.poster = item.posterUrl;
+      video.src = playable;
+      box.appendChild(video);
+      return box;
+    }
+
+    const link = document.createElement("a");
+    link.className = "video-fallback";
+    link.href = postUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    if (item.posterUrl) {
+      const img = document.createElement("img");
+      img.src = item.posterUrl;
+      img.alt = item.type === "gif" ? "GIFプレビュー" : "動画プレビュー";
+      img.referrerPolicy = "no-referrer";
+      link.appendChild(img);
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "video-fallback-empty";
+      link.appendChild(empty);
+    }
+    const badge = document.createElement("span");
+    badge.className = "play-badge";
+    badge.textContent = item.type === "gif" ? "▶ GIF / Xで再生" : "▶ 動画 / Xで再生";
+    link.appendChild(badge);
+    box.appendChild(link);
+    return box;
+  }
+
+  function openLightbox(imageUrl, postUrl, alt) {
+    els.lightboxImage.src = imageUrl;
+    els.lightboxImage.alt = alt || "添付画像";
+    els.lightboxOpenPost.href = postUrl || "#";
+    els.lightbox.classList.remove("hidden");
+    els.lightbox.setAttribute("aria-hidden", "false");
+  }
+
+  function closeLightbox() {
+    if (!els.lightbox || els.lightbox.classList.contains("hidden")) return;
+    els.lightbox.classList.add("hidden");
+    els.lightbox.setAttribute("aria-hidden", "true");
+    els.lightboxImage.removeAttribute("src");
   }
 
   function renderBlocks() {
@@ -455,7 +604,7 @@
       }
       state.resultsByTab[tab.id] = {
         fetchedAt: result.fetchedAt,
-        posts: core.dedupePosts(result.posts || []),
+        posts: core.dedupePosts(result.posts || []).map((post) => core.normalizePost(post)),
         searchUrl: result.searchUrl,
       };
       await persist();

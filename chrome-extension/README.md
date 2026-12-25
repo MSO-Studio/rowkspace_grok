@@ -53,7 +53,7 @@ Node.js や `npm install` は不要です。
 | `searchMode` | `live` = 最新、`top` = 話題 |
 | `boostKeywords` | 一致するとスコアが上がり、カードにバッジ表示されます |
 | `excludeKeywords` | 本文に含まれる投稿を一覧から隠します |
-| `scrollCount` | 取得時のゆるやかなスクロール回数（初期値 3） |
+| `scrollCount` | 取得時のスクロール回数（初期値 8、最大 25） |
 
 ## うまく取得できないとき
 
@@ -74,9 +74,10 @@ Node.js や `npm install` は不要です。
 ```bash
 node chrome-extension/tests/generate-icons.js
 node chrome-extension/tests/core.test.js
+node --test chrome-extension/lib/core.test.js
 ```
 
-テスト対象は投稿パース、スコアリング、除外キーワード、ブロック / 解除、タブ CRUD、manifest とアイコンです。
+テスト対象は投稿パース、アバターと添付メディアの抽出、スコアリング、除外キーワード、ブロック / 解除、タブ CRUD、スクロール回数の上限、manifest とアイコンです。
 
 ## ファイル構成
 
