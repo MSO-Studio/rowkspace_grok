@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>X 専用ビューア</title>
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar card">
+        <div class="brand">
+          <img src="icons/icon48.png" alt="" width="24" height="24" />
+          <h1>X 専用ビューア</h1>
+        </div>
+        <div class="top-actions">
+          <button type="button" id="btn-fetch" class="btn accent">最新を取得</button>
+          <a id="link-open-search" class="btn ghost" href="https://x.com/search" target="_blank" rel="noopener noreferrer">X検索を直接開く</a>
+          <button type="button" id="btn-block-manager" class="btn">ブロック管理 (0)</button>
+          <button type="button" id="btn-export" class="btn ghost">JSON書き出し</button>
+          <label class="btn ghost file-btn">
+            JSON読み込み
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+          </label>
+        </div>
+      </header>
+
+      <section id="posts-view">
+        <nav class="tabbar card" aria-label="目的タブと表示設定">
+          <div id="tab-list" class="tab-list"></div>
+          <button type="button" id="btn-add-tab" class="btn accent" title="目的タブを追加">[+]</button>
+          <button type="button" id="btn-edit-tab" class="btn gear-btn" title="タブを編集" aria-label="タブを編集">⚙</button>
+          <label class="sort-label">
+            並び替え
+            <select id="sort-mode">
+              <option value="newest" selected>新着順</option>
+              <option value="score">スコア順</option>
+            </select>
+          </label>
+          <span id="post-count" class="post-count muted">0件</span>
+        </nav>
+
+        <section id="banner" class="banner hidden" role="status"></section>
+        <section id="post-list" class="post-list" aria-live="polite"></section>
+      </section>
+
+      <section id="block-view" class="hidden">
+        <section class="card block-panel">
+          <div class="block-head">
+            <div>
+              <h2>ブロック管理</h2>
+              <p class="muted">ここで行うブロックは拡張機能内だけに保存され、X本体のブロックリストは変更しません。</p>
+            </div>
+            <button type="button" id="btn-close-blocks" class="btn">投稿一覧へ戻る</button>
+          </div>
+          <form id="block-form" class="block-form">
+            <label>
+              @handle を追加
+              <input type="text" id="block-handle" placeholder="@username または https://x.com/username" required />
+            </label>
+            <label class="grow">
+              メモ（任意）
+              <input type="text" id="block-note" placeholder="非表示にする理由など" />
+            </label>
+            <button type="submit" class="btn accent">ブロックする</button>
+          </form>
+          <div class="block-toolbar">
+            <span id="block-count-label" class="muted">0 件</span>
+            <button type="button" id="btn-unblock-all" class="btn danger">すべて解除</button>
+          </div>
+          <div id="block-list" class="block-list"></div>
+        </section>
+      </section>
+    </div>
+
+    <aside id="edit-drawer" class="drawer hidden" aria-hidden="true">
+      <div class="drawer-panel card">
+        <div class="drawer-head">
+          <h2>タブを編集</h2>
+          <button type="button" id="btn-close-edit" class="btn ghost">閉じる</button>
+        </div>
+        <form id="edit-form" class="edit-form">
+          <label>タブ名 <input type="text" id="edit-name" required /></label>
+          <label>説明 <input type="text" id="edit-description" /></label>
+          <label>検索クエリ <textarea id="edit-query" rows="4" required></textarea></label>
+          <label>
+            検索モード
+            <select id="edit-search-mode">
+              <option value="live">最新</option>
+              <option value="top">話題</option>
+            </select>
+          </label>
+          <label>強調キーワード（カンマまたは改行区切り） <textarea id="edit-boost" rows="3"></textarea></label>
+          <label>除外キーワード（カンマまたは改行区切り） <textarea id="edit-exclude" rows="3"></textarea></label>
+          <label>スクロール回数 <input type="number" id="edit-scroll" min="0" max="25" step="1" /></label>
+          <div class="drawer-actions">
+            <button type="submit" class="btn accent">保存</button>
+            <button type="button" id="btn-delete-tab" class="btn danger">このタブを削除</button>
+            <button type="button" id="btn-reset-tabs" class="btn">初期タブに戻す</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+
+    <div id="lightbox" class="lightbox hidden" aria-hidden="true">
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="閉じる">閉じる</button>
+      <img id="lightbox-image" alt="" referrerpolicy="no-referrer" />
+      <a id="lightbox-open-post" class="btn accent" href="#" target="_blank" rel="noopener noreferrer">Xで投稿を開く</a>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <script src="lib/core.js"></script>
+    <script src="lib/tabs.js"></script>
+    <script src="viewer.js"></script>
+  </body>
+</html>
