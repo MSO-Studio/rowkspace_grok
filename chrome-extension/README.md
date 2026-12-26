@@ -84,12 +84,13 @@ node --test chrome-extension/lib/core.test.js
 ```
 chrome-extension/
   manifest.json      Manifest V3 定義
-  background.js      アイコンクリックとバックグラウンド取得
-  content.js         X 画面からの投稿抽出
+  background.js      アイコンクリックと予備の取得ハンドラ
+  content.js         X 画面からの投稿抽出といいね操作
   viewer.html        全画面ビューア
   viewer.css         ダークテーマ
   viewer.js          画面操作
   lib/core.js        スコアリング、フィルタ、ブロック、タブ操作
+  lib/tabs.js        ビューアからのバックグラウンドタブ操作
   icons/             16 / 48 / 128 px アイコン
   README.md          この説明
 ```

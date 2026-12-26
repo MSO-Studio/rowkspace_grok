@@ -1,4 +1,4 @@
-/* global XViewerCore */
+/* global XViewerCore, XViewerTabs */
 (function () {
   "use strict";
 
@@ -557,7 +557,7 @@
       showBanner("検索クエリが空です。タブを編集してクエリを入力してください。", true);
       return;
     }
-    if (!globalThis.chrome || !chrome.runtime || !chrome.runtime.sendMessage) {
+    if (!globalThis.chrome || !chrome.tabs || !XViewerTabs) {
       showBanner(
         "この画面はChrome拡張機能として開いてください。chrome://extensions から読み込んだあと、ツールバーのアイコンをクリックします。",
         true
@@ -569,8 +569,7 @@
     hideBanner();
     renderToolbar();
     try {
-      const result = await chrome.runtime.sendMessage({
-        type: "FETCH_POSTS",
+      const result = await XViewerTabs.fetchPosts({
         query: tab.query,
         searchMode: tab.searchMode,
         scrollCount: tab.scrollCount,
@@ -640,7 +639,7 @@
     if (likingPostIds.has(postId) || core.isLiked(postId, state.likedPostIds)) {
       return;
     }
-    if (!globalThis.chrome || !chrome.runtime || !chrome.runtime.sendMessage) {
+    if (!globalThis.chrome || !chrome.tabs || !XViewerTabs) {
       showBanner(
         "この画面はChrome拡張機能として開いてください。chrome://extensions から読み込んだあと、ツールバーのアイコンをクリックします。",
         true
@@ -652,8 +651,7 @@
     hideBanner();
     renderPosts();
     try {
-      const result = await chrome.runtime.sendMessage({
-        type: "LIKE_POST",
+      const result = await XViewerTabs.likePost({
         postId,
         url: post.url,
       });

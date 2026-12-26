@@ -44,7 +44,7 @@
   });
 
   async function extractPosts(message) {
-    const timeoutMs = Number(message.timeoutMs) || 25000;
+    const timeoutMs = Number(message.timeoutMs) || 45000;
     const scrollCount = XViewerCore.clampScrollCount(message.scrollCount);
     const waited = await waitForTimeline(timeoutMs);
     if (!waited.ok) {
@@ -217,6 +217,7 @@
 
   async function waitForNewContent(collected) {
     const started = Date.now();
+    const beforeSize = collected.size;
     const startHeight = document.documentElement
       ? document.documentElement.scrollHeight
       : 0;
@@ -227,6 +228,11 @@
         : 0;
       if (height > startHeight) {
         collectInto(collected);
+      }
+      if (collected.size > beforeSize) {
+        await sleep(450);
+        collectInto(collected);
+        return;
       }
       await sleep(250);
     }
